@@ -1,78 +1,64 @@
-# OldDeb
+# OldDeb build
 
-OldDeb is a tiny, plain & old-hardware-friendly Linux distribution for 32-bit
-and 64-bit PCs that still have a job to do.
+Live-build source for [OldDeb 12](https://github.com/qqqqr250/olddeb): the ISO
+configuration, chroot hooks, package lists and the scripts that turn them into
+the released images.
 
-Debian 12 "bookworm" · command line only · BIOS · i386 + amd64
+| | |
+|---|---|
+| Distribution | Debian 12 "bookworm" |
+| Architectures | i386 (`linux-image-686`, non-PAE) and amd64 |
+| Boot | BIOS only — syslinux/isolinux, hybrid ISO |
+| Output | live ISO, raw disk image, rootfs tarball |
 
-Read more at **[qqqqr250.github.io/olddeb](https://qqqqr250.github.io/olddeb)**
-and [download the latest release](https://github.com/qqqqr250/olddeb/releases/latest).
+## Build
 
-![OldDeb live session](docs/assets/terminal.png)
-
-## Quick start
-
-```sh
-gh release download v12 -R qqqqr250/olddeb
-sha256sum -c SHA256SUMS
-sudo dd if=olddeb-12-i386-cli.iso of=/dev/sdX \
-        bs=4M status=progress conv=fsync
-```
-
-Boot the medium, log in as `user` / `live` (autologin on tty1, passwordless
-`sudo`), then install to a disk:
+On a Debian 12 or Ubuntu host:
 
 ```sh
-sudo install-to-disk
-```
-
-| Live ISO | Raw disk image | Rootfs tarball |
-|---|---|---|
-| live system + installer + persistence | MBR/ext4 + GRUB, `dd` to disk | zstd tar of the root filesystem |
-| i386 506 MB · amd64 540 MB | i386 410 MB · amd64 428 MB | i386 414 MB · amd64 430 MB |
-
-Disk image and tarball logins are `user` / `live`; `sudo` asks for the
-password and there is no autologin.
-
-## Persistence
-
-Add an ext4 partition labelled `persistence` holding a `persistence.conf`
-with the line `/ union`. The default command line already contains
-`persistence`, so changes under `/` survive reboots.
-
-## Ventoy
-
-The ISO boots through [Ventoy](https://www.ventoy.net/) on BIOS machines
-(tested with 1.1.18, "Boot in normal mode"). UEFI and Secure Boot are not
-supported: the ISO is BIOS-only by design. Ventoy's built-in `.dat`
-persistence is for casper-based distros and is ignored by `live-boot`, so use
-the ext4 persistence partition above instead.
-
-## Build from source
-
-Requires a Debian 12 or Ubuntu host with `live-build`. Builds run outside the
-source tree, in `/var/tmp/olddeb-build`:
-
-```sh
-git clone https://github.com/qqqqr250/olddeb
-cd olddeb
-sudo ./scripts/build.sh i386            # or amd64
+git clone https://github.com/qqqqr250/olddeb-build
+cd olddeb-build
+sudo ./scripts/setup-host.sh        # once
+sudo ./scripts/build.sh i386        # or amd64
 sudo ./scripts/make-disk-image.sh i386
 sudo ./scripts/make-rootfs.sh i386
 ```
 
-Artifacts are written to `out/`. The full procedure, including persistence and
-QEMU tests, is in the [website](https://qqqqr250.github.io/olddeb) and the
-verification logs are in [`verification/`](verification/).
+Builds run in `/var/tmp/olddeb-build/<arch>` (outside the source tree, to avoid
+problems with spaces in paths) and artifacts land in `out/`. The `v12` tag is
+the source used for the [v12 release](https://github.com/qqqqr250/olddeb/releases/tag/v12).
 
-## Notes
+## Layout
 
-- i686-class CPU minimum (no 486/Pentium I); 256 MB RAM boots, 512 MB is
-  comfortable.
-- zram (50 %, zstd), earlyoom and volatile journald keep low-RAM machines
-  usable; networking through `dhcpcd`.
-- Debian 12 is the last bootable 32-bit Debian; LTS support ends June 2028.
+```
+config/
+  bootloaders/isolinux/   splash-free boot menu
+  hooks/live/             chroot hooks: packages, branding, live user, cleanup
+  includes.chroot/        installer, wifi-connect, services, sysctl/journald
+  package-lists/          installed package set
+  preseed/
+scripts/
+  build.sh                ISO build (live-build wrapper)
+  make-disk-image.sh      MBR/ext4 image with GRUB
+  make-rootfs.sh          rootfs tarball
+  setup-host.sh           host dependencies
+  test-qemu.sh            boot an artifact in QEMU
+  probe.sh                package/name validation
+```
+
+## What the build changes
+
+- Renames the kernel/initrd to `/live/vmlinuz` and `/live/initrd.img`, rewrites
+  the isolinux labels, and adds `persistence` to the default command line.
+- Creates an isolated empty cpio `bootlogo` archive (live-build 3.0 workaround).
+- Copies hooks from `config/hooks/live/*.chroot` into `config/hooks/*.chroot`,
+  since the host live-build version only honours the latter.
+- Enables `dhcpcd`, `zramswap`, `earlyoom`, volatile journald, and the live
+  user with passwordless sudo and tty1 autologin.
+
+Disk images remove autologin, require a password for `sudo`, and regenerate
+SSH host keys.
 
 ## License
 
-OldDeb is released under the [MIT License](https://opensource.org/licenses/MIT).
+MIT
