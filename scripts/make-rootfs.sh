@@ -19,12 +19,21 @@ CHROOT="$WORK/$ARCH/chroot"
 mkdir -p "$ROOT/out"
 OUT="$ROOT/out/olddeb-12-$ARCH-rootfs.tar.zst"
 
+TMP="$(mktemp)"
+trap 'rm -f "$TMP"' EXIT
+
 echo "==> Packing $CHROOT"
 tar -C "$CHROOT" --xattrs --acls --numeric-owner \
     --exclude=./proc/* --exclude=./sys/* --exclude=./dev/* --exclude=./run/* \
     --exclude=./tmp/* --exclude=./var/tmp/* --exclude=./mnt/* --exclude=./media/* \
     --exclude=./etc/ssh/ssh_host_* \
-    -cf - . | zstd -19 -T0 -f -o "$OUT"
+    -cf "$TMP" .
+
+# Compress from a regular file so zstd can use all cores.
+echo "==> Compressing"
+zstd -19 -T0 -f "$TMP" -o "$OUT"
+rm -f "$TMP"
+trap - EXIT
 
 sha256sum "$OUT" > "$OUT.sha256"
 ls -lh "$OUT"

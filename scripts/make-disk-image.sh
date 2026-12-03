@@ -35,7 +35,7 @@ cleanup() {
 trap cleanup EXIT
 
 USED_MB="$(du -sm "$CHROOT" | cut -f1)"
-SIZE="${SIZE:-$((USED_MB + 512))M}"
+SIZE="${SIZE:-$((USED_MB + 1024))M}"
 
 IMG="$ROOT/out/olddeb-12-$ARCH.img"
 rm -f "$IMG" "$IMG.zst" "$IMG.zst.sha256"
@@ -79,6 +79,22 @@ touch "$MNT/etc/machine-id"
 rm -f "$MNT/etc/sudoers.d/olddeb-live"
 rm -f "$MNT/etc/systemd/system/getty@tty1.service.d/autologin.conf"
 rmdir "$MNT/etc/systemd/system/getty@tty1.service.d" 2>/dev/null || true
+
+# The chroot is branded for the live session; the disk image boots installed.
+cat > "$MNT/etc/motd" <<'EOF'
+
+  OldDeb 12 (bookworm)
+  --------------------
+
+  Desktop:           startx   (Openbox + deshell, needs 512 MB RAM)
+  Network status:    ip -br a ; cat /etc/resolv.conf
+  SSH (disabled):    sudo systemctl start ssh
+  Low-RAM status:    sudo zramctl ; free -h
+
+  User: user / live   (sudo asks for the password)
+  Docs: /usr/share/doc/olddeb/README.md
+
+EOF
 
 for d in dev proc sys run; do
     mkdir -p "$MNT/$d"

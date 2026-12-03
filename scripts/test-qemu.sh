@@ -16,9 +16,10 @@ case "$ARCH" in
         ;;
 esac
 
-ISO="$ROOT/out/olddeb-12-$ARCH-cli.iso"
+ISO="$ROOT/out/olddeb-12-$ARCH-desktop.iso"
+[ -f "$ISO" ] || ISO="$ROOT/out/olddeb-12-$ARCH-cli.iso"
 [ -f "$ISO" ] || {
-    echo "ERROR: $ISO not found. Build it first: ./scripts/build.sh $ARCH" >&2
+    echo "ERROR: no ISO for $ARCH in $ROOT/out. Build it first: ./scripts/build.sh $ARCH" >&2
     exit 1
 }
 

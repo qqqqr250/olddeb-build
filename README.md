@@ -29,7 +29,8 @@ Builds run in `/var/tmp/olddeb-build/<arch>` (outside the source tree, to avoid
 problems with spaces in paths); the ISO lands in `out/` as
 `olddeb-<dist>-<arch>-desktop.iso`. The `v12` tag is the CLI source used for the
 [v12 release](https://github.com/qqqqr250/olddeb/releases/tag/v12); `v12.1` adds
-the desktop.
+the desktop to the live ISOs, and `v12.2` rebuilds the raw disk images and rootfs
+tarballs from the same desktop-enabled source.
 
 ## Layout
 
@@ -64,8 +65,8 @@ scripts/
   `/etc/X11/xinit/xinitrc` that starts Openbox and deshell for every user.
   The session is opt-in: `startx` on a text console.
 
-Disk images remove autologin, require a password for `sudo`, and regenerate
-SSH host keys.
+Disk images remove autologin, require a password for `sudo`, rewrite the MOTD
+for an installed system, and regenerate SSH host keys.
 
 ## License
 
