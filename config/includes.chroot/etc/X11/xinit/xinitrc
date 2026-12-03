@@ -30,4 +30,16 @@ xsetroot -solid '#0b0d10' 2>/dev/null || true
 # Openbox provides the window manager features deshell expects (EWMH,
 # workspaces, task list); deshell itself draws panel, launcher and tray.
 openbox &
+
+# deshell must not map its windows before Openbox owns the screen: a panel
+# created during the WM's startup scan stays unmapped forever.
+i=0
+while [ "$i" -lt 100 ]; do
+    if xprop -root -notype _NET_SUPPORTING_WM_CHECK 2>/dev/null | grep -q 'window id'; then
+        break
+    fi
+    i=$((i + 1))
+    sleep 0.1
+done
+
 exec deshell

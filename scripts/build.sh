@@ -106,7 +106,7 @@ lb config noauto \\
     --iso-preparer "OldDeb build" \\
     --iso-publisher "OldDeb" \\
     --iso-volume "OLDEB_12" \\
-    --bootappend-live "components quiet loglevel=3 hostname=olddeb console=tty0 console=ttyS0,115200 persistence persistence-encryption=none" \\
+    --bootappend-live "components quiet loglevel=3 hostname=olddeb console=tty0 console=ttyS0,115200 persistence persistence-encryption=none live-config.nox11autologin" \\
     --checksums sha256 \\
     --compression xz
 # lb_binary_syslinux labels the single-flavour entries with LB_LINUX_FLAVOUR.
