@@ -4,3 +4,6 @@ out/
 *.img
 *.zst
 probe-*.txt
+
+# vendored Python bytecode is never shipped
+config/includes.chroot/usr/lib/deshell/**/__pycache__/
