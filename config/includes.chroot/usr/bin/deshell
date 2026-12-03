@@ -1,0 +1,4 @@
+#!/bin/sh
+# System-wide deshell launcher (the upstream install.sh is per-user only).
+export PYTHONPATH="/usr/lib/deshell${PYTHONPATH:+:$PYTHONPATH}"
+exec python3 -m deshell "$@"

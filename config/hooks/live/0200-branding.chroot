@@ -3,7 +3,7 @@ set -e
 
 # --- identity ---
 cat > /usr/lib/os-release <<'EOF'
-PRETTY_NAME="OldDeb 12 (bookworm) CLI"
+PRETTY_NAME="OldDeb 12 (bookworm)"
 NAME="OldDeb"
 VERSION_ID="12"
 VERSION="12 (bookworm)"
@@ -11,19 +11,20 @@ VERSION_CODENAME=bookworm
 ID=olddeb
 ID_LIKE=debian
 ANSI_COLOR="0;34"
-HOME_URL="https://example.invalid/olddeb"
+HOME_URL="https://qqqqr250.github.io/olddeb/"
 EOF
 ln -sf ../usr/lib/os-release /etc/os-release
 
 cat > /etc/issue <<'EOF'
-OldDeb 12 (bookworm) CLI  \n  \l
+OldDeb 12 (bookworm)  \n  \l
 EOF
 
 cat > /etc/motd <<'EOF'
 
-  OldDeb 12 (bookworm) -- CLI live system
-  ---------------------------------------
+  OldDeb 12 (bookworm) -- live system
+  ------------------------------------
 
+  Desktop:           startx   (Openbox + deshell, needs 512 MB RAM)
   Install to disk:   sudo install-to-disk
   Wi-Fi:             sudo wifi-connect "SSID" "password"
   Network status:    ip -br a ; cat /etc/resolv.conf

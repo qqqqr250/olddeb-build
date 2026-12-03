@@ -50,10 +50,6 @@ cp -a "$ROOT/config/." "$BUILD/config/"
 mkdir -p "$BUILD/config/hooks"
 cp "$ROOT"/config/hooks/live/*.chroot "$BUILD/config/hooks/"
 
-# Ship the README inside the image.
-mkdir -p "$BUILD/config/includes.chroot/usr/share/doc/olddeb"
-cp "$ROOT/README.md" "$BUILD/config/includes.chroot/usr/share/doc/olddeb/README.md"
-
 # Ubuntu's live-build expects Ubuntu's syslinux layout (/usr/lib/syslinux/),
 # Debian 12 ships isolinux.bin in /usr/lib/ISOLINUX/ and modules in
 # /usr/lib/syslinux/modules/bios/. Use our own splash-free theme (avoids the
@@ -132,13 +128,13 @@ if [ -z "$ISO" ]; then
     exit 1
 fi
 
-OUT="$ROOT/out/olddeb-${DIST}-${ARCH}-cli.iso"
+OUT="$ROOT/out/olddeb-${DIST}-${ARCH}-desktop.iso"
 install -m 0644 "$ISO" "$OUT"
 sha256sum "$OUT" > "$OUT.sha256"
 
 PKG="$(find "$BUILD" -maxdepth 1 -name 'live-image-*.packages' -print -quit || true)"
 if [ -n "$PKG" ]; then
-    cp "$PKG" "$ROOT/out/olddeb-${DIST}-${ARCH}-packages.txt"
+    cp "$PKG" "$ROOT/out/olddeb-${DIST}-${ARCH}-desktop-packages.txt"
 fi
 
 echo

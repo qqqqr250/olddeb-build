@@ -1,0 +1,33 @@
+#!/bin/sh
+# OldDeb default X session: Openbox with the deshell desktop shell.
+#
+# Started by `startx` on tty1 (the live session autologins there). A user's
+# ~/.xinitrc, if present, takes over completely.
+
+if [ -f "$HOME/.xinitrc" ]; then
+    exec sh "$HOME/.xinitrc"
+fi
+
+# GTK needs a session bus. On a normal logind session pam_systemd provides
+# one; if we were started from somewhere else, make our own.
+if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -z "${OLDEB_DBUS_STARTED:-}" ]; then
+    export OLDEB_DBUS_STARTED=1
+    if command -v dbus-run-session >/dev/null 2>&1; then
+        exec dbus-run-session -- "$0"
+    fi
+fi
+
+export XDG_CURRENT_DESKTOP=deshell
+export XDG_SESSION_DESKTOP=deshell
+export XDG_SESSION_TYPE=x11
+
+if [ -f "$HOME/.Xresources" ]; then
+    xrdb -merge "$HOME/.Xresources" 2>/dev/null || true
+fi
+# Plain dark root while deshell draws its wallpaper.
+xsetroot -solid '#0b0d10' 2>/dev/null || true
+
+# Openbox provides the window manager features deshell expects (EWMH,
+# workspaces, task list); deshell itself draws panel, launcher and tray.
+openbox &
+exec deshell

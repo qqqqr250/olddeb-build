@@ -1,0 +1,3 @@
+This copy of deshell 0.1.1 is vendored from
+https://github.com/qqqqr250/deshell (tag v0.1.1, MIT) and installed
+system-wide as /usr/lib/deshell, with a /usr/bin/deshell wrapper.

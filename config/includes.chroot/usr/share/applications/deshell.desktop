@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=deshell
+GenericName=Desktop Shell
+Comment=GTK3 desktop shell for X11
+Exec=deshell
+Icon=applications-system
+Terminal=false
+Categories=System;
+Keywords=panel;shell;desktop;tray;
