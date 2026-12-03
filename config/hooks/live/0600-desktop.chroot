@@ -16,6 +16,6 @@ if command -v update-desktop-database >/dev/null 2>&1; then
 fi
 
 # Fail the build, not the user's session, if a Python dependency is missing.
-PYTHONPATH=/usr/lib/deshell python3 -c 'import deshell.app; import deshell.__main__'
+PYTHONPATH=/usr/lib/deshell python3 -c 'import gi, cairo; gi.require_foreign("cairo"); import deshell.app; import deshell.__main__'
 find /usr/lib/deshell -type d -name __pycache__ -prune -exec rm -rf {} + 2>/dev/null || true
 echo "deshell: imports OK"
