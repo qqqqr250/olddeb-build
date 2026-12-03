@@ -131,7 +131,10 @@ openbox
 menu
 desktop-file-utils
 adwaita-icon-theme
+librsvg2-common
 fonts-dejavu-core
+xfonts-base
+libgl1-mesa-dri
 dbus-user-session
 python3-gi
 gir1.2-gtk-3.0
