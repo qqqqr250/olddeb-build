@@ -19,29 +19,8 @@ cat > /etc/issue <<'EOF'
 OldDeb 12 (bookworm)  \n  \l
 EOF
 
-case "$(dpkg --print-architecture)" in
-    amd64) BROWSER_NAME="Helium" ;;
-    i386)  BROWSER_NAME="Firefox ESR" ;;
-    *)     BROWSER_NAME="none" ;;
-esac
-
-cat > /etc/motd <<EOF
-
-  OldDeb 12 (bookworm) -- live system
-  ------------------------------------
-
-  Desktop:           startx   (Openbox + deshell, needs 512 MB RAM)
-  Browser:           $BROWSER_NAME
-  Install to disk:   sudo install-to-disk
-  Wi-Fi:             sudo wifi-connect "SSID" "password"
-  Network status:    ip -br a ; cat /etc/resolv.conf
-  SSH (disabled):    sudo systemctl start ssh
-  Low-RAM status:    sudo zramctl ; free -h
-
-  Live user: user / live   (passwordless sudo)
-  Docs:      /usr/share/doc/olddeb/README.md
-
-EOF
+chmod 0755 /usr/lib/olddeb/write-live-motd
+/usr/lib/olddeb/write-live-motd
 
 # --- timezone / locale / keyboard ---
 ln -sf /usr/share/zoneinfo/UTC /etc/localtime

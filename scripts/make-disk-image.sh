@@ -97,6 +97,7 @@ cat > "$MNT/etc/motd" <<EOF
   Network status:    ip -br a ; cat /etc/resolv.conf
   SSH (disabled):    sudo systemctl start ssh
   Low-RAM status:    sudo zramctl ; free -h
+  Updates:           sudo apt update && sudo apt upgrade
 
   User: user / live   (sudo asks for the password)
   Docs: /usr/share/doc/olddeb/README.md

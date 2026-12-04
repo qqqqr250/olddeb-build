@@ -15,3 +15,7 @@ fi
 
 dpkg -i "$DIR"/*.deb
 rm -rf "$DIR"
+
+# olddeb-base's postinst writes the installed-system MOTD; put the live one
+# back so the ISO keeps its install/wifi instructions.
+/usr/lib/olddeb/write-live-motd
