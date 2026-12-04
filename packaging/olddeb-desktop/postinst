@@ -6,9 +6,15 @@ find /usr/lib/deshell -type d -name __pycache__ -prune -exec rm -rf {} + 2>/dev/
 chmod 0755 /usr/bin/deshell 2>/dev/null || true
 
 # /etc/X11/xinit/xinitrc is owned by xinit, so it is shipped as
-# /usr/share/olddeb/xinitrc and placed here instead.
+# /usr/share/olddeb/xinitrc and placed here instead. Keep a backup if the
+# existing file is not an OldDeb one (e.g. a hand-written session).
 if [ -f /usr/share/olddeb/xinitrc ]; then
     install -d /etc/X11/xinit
+    if [ -f /etc/X11/xinit/xinitrc ] && \
+       ! grep -q 'deshell' /etc/X11/xinit/xinitrc 2>/dev/null; then
+        cp -a /etc/X11/xinit/xinitrc /etc/X11/xinit/xinitrc.olddeb-bak \
+            2>/dev/null || true
+    fi
     install -m 0755 /usr/share/olddeb/xinitrc /etc/X11/xinit/xinitrc
 fi
 

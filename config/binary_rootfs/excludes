@@ -1,0 +1,4 @@
+# Package indexes and cached debs are regenerated on first boot; keep them out
+# of the live filesystem to save space in the ISO.
+var/lib/apt/lists/*
+var/cache/apt/archives/*.deb
