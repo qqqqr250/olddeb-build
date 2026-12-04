@@ -1,0 +1,19 @@
+#!/bin/sh
+set -e
+
+chown -R root:root /usr/lib/deshell 2>/dev/null || true
+find /usr/lib/deshell -type d -name __pycache__ -prune -exec rm -rf {} + 2>/dev/null || true
+chmod 0755 /usr/bin/deshell 2>/dev/null || true
+
+# /etc/X11/xinit/xinitrc is owned by xinit, so it is shipped as
+# /usr/share/olddeb/xinitrc and placed here instead.
+if [ -f /usr/share/olddeb/xinitrc ]; then
+    install -d /etc/X11/xinit
+    install -m 0755 /usr/share/olddeb/xinitrc /etc/X11/xinit/xinitrc
+fi
+
+if command -v update-desktop-database >/dev/null 2>&1; then
+    update-desktop-database /usr/share/applications >/dev/null 2>&1 || true
+fi
+
+exit 0

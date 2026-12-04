@@ -11,7 +11,8 @@ apt-get install -y --no-install-recommends \
     live-build debootstrap squashfs-tools \
     xorriso genisoimage isolinux syslinux-utils syslinux-common \
     grub-pc-bin grub-efi-amd64-bin mtools dosfstools parted e2fsprogs \
-    qemu-system-x86 zstd rsync whiptail debian-archive-keyring
+    qemu-system-x86 zstd xz-utils curl ca-certificates rsync whiptail \
+    debian-archive-keyring
 
 echo
 echo "live-build version:"

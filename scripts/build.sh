@@ -45,6 +45,23 @@ rm -rf "$BUILD"
 mkdir -p "$BUILD/auto"
 cp -a "$ROOT/config/." "$BUILD/config/"
 
+# Helium only ships x86_64/arm64 builds. Stage the pinned browser tarball in
+# the amd64 tree; the i386 edition installs Debian's Firefox ESR instead.
+if [ "$ARCH" = amd64 ]; then
+    "$ROOT/scripts/fetch-helium.sh" \
+        "$BUILD/config/includes.chroot" "$WORK/cache"
+fi
+
+# Build the update packages (olddeb-base/desktop/browser/repo) and stage the
+# ones for this architecture. A chroot hook installs them, so the image ships
+# with dpkg ownership and later updates come through the OldDeb apt repo.
+PKG_VERSION="${VERSION:-$(git -C "$ROOT" describe --tags --abbrev=0 2>/dev/null | sed 's/^v//')}"
+PKG_VERSION="${PKG_VERSION:-12.3}"
+VERSION="$PKG_VERSION" "$ROOT/scripts/make-packages.sh" >/dev/null
+DEBDIR="$BUILD/config/includes.chroot/var/cache/olddeb-debs"
+mkdir -p "$DEBDIR"
+cp "$ROOT"/repo/*_"$ARCH".deb "$ROOT"/repo/*_all.deb "$DEBDIR"/
+
 # This live-build (3.0~a57) only executes hooks from config/hooks/*.chroot,
 # while the project keeps them in the modern config/hooks/live/ layout.
 mkdir -p "$BUILD/config/hooks"

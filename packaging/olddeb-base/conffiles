@@ -1,0 +1,4 @@
+/etc/sysctl.d/99-olddeb-lowram.conf
+/etc/systemd/journald.conf.d/olddeb.conf
+/etc/systemd/system/dhcpcd.service
+/etc/systemd/system/olddeb-resolv.service

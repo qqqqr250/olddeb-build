@@ -1,0 +1,77 @@
+#!/bin/sh
+set -e
+export DEBIAN_FRONTEND=noninteractive
+
+ARCH="$(dpkg --print-architecture)"
+
+case "$ARCH" in
+    amd64)
+        # Helium has no 32-bit build. scripts/fetch-helium.sh stages the
+        # pinned x86_64 tarball in /opt/helium before live-build runs.
+        [ -x /opt/helium/helium ] || {
+            echo "ERROR: /opt/helium/helium is missing; run scripts/fetch-helium.sh" >&2
+            exit 1
+        }
+        apt-get install -y --no-install-recommends \
+            fonts-noto-mono libatomic1 libnspr4 libnss3 libasound2 \
+            libatk1.0-0 libatk-bridge2.0-0 libcups2 libgbm1 libxkbcommon0 \
+            libatspi2.0-0 libavahi-client3 libgnutls30 libvulkan1 \
+            libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libxshmfence1 \
+            libxcb-dri3-0 xdg-utils
+        BROWSER_BIN="helium"
+        BROWSER_DESKTOP="helium.desktop"
+
+        ln -sf /usr/share/common-licenses/GPL-3 /usr/share/doc/helium/LICENSE
+
+        # Helium's sandbox uses unprivileged user namespaces. Debian 12 ships
+        # this enabled, but make it explicit so an old sysctl profile cannot
+        # leave the browser unable to start.
+        printf 'kernel.unprivileged_userns_clone = 1\n' \
+            > /etc/sysctl.d/90-olddeb-userns.conf
+        ;;
+    i386)
+        # Debian's 32-bit Firefox ESR is the closest supported equivalent.
+        apt-get install -y --no-install-recommends firefox-esr xdg-utils
+        BROWSER_BIN="firefox-esr"
+        BROWSER_DESKTOP="firefox-esr.desktop"
+        ;;
+    *)
+        echo "ERROR: unsupported architecture: $ARCH" >&2
+        exit 1
+        ;;
+esac
+
+# /usr/bin/helium is a symlink to /opt/helium/helium-wrapper (amd64 only).
+update-alternatives --install /usr/bin/x-www-browser x-www-browser \
+    "/usr/bin/$BROWSER_BIN" 100
+update-alternatives --set x-www-browser "/usr/bin/$BROWSER_BIN"
+
+# System-wide and live-user defaults for xdg-open and friends.
+printf '%s\n' \
+    '[Default Applications]' \
+    "text/html=$BROWSER_DESKTOP" \
+    "application/xhtml+xml=$BROWSER_DESKTOP" \
+    "x-scheme-handler/http=$BROWSER_DESKTOP" \
+    "x-scheme-handler/https=$BROWSER_DESKTOP" \
+    > /etc/xdg/mimeapps.list
+
+install -d -o user -g user /home/user/.config
+cp /etc/xdg/mimeapps.list /home/user/.config/mimeapps.list
+chown user:user /home/user/.config/mimeapps.list
+
+# GUI sessions and shell helpers read $BROWSER.
+cat > /etc/profile.d/olddeb-browser.sh <<EOF
+export BROWSER="$BROWSER_BIN"
+EOF
+chmod 0644 /etc/profile.d/olddeb-browser.sh
+
+touch /etc/environment
+if grep -q '^BROWSER=' /etc/environment; then
+    sed -i "s|^BROWSER=.*|BROWSER=$BROWSER_BIN|" /etc/environment
+else
+    printf 'BROWSER=%s\n' "$BROWSER_BIN" >> /etc/environment
+fi
+
+if command -v update-desktop-database >/dev/null 2>&1; then
+    update-desktop-database /usr/share/applications >/dev/null 2>&1 || true
+fi

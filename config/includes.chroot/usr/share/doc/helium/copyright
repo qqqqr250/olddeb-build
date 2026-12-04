@@ -1,0 +1,14 @@
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: Helium
+Source: https://github.com/imputnet/helium
+
+Files: *
+Copyright: 2025 The Helium Authors
+License: GPL-3.0
+ This package contains the Helium browser, built by the Helium project from
+ Chromium. Helium and its wrapper are distributed under the GNU General
+ Public License version 3; Chromium components retain their BSD-style
+ licenses.
+ .
+ The full GPL-3.0 text is installed as
+ /usr/share/common-licenses/GPL-3 by the base system.

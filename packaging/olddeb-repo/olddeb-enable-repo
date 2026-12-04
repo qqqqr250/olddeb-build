@@ -1,0 +1,32 @@
+#!/bin/sh
+# Enable the OldDeb apt repository on an existing install.
+#
+# Usage: sudo olddeb-enable-repo [--install]
+#   --install  also install/upgrade the OldDeb packages right away
+set -e
+
+if [ "$(id -u)" -ne 0 ]; then
+    echo "Run this with sudo: sudo olddeb-enable-repo" >&2
+    exit 1
+fi
+
+REPO="https://qqqqr250.github.io/olddeb/repo"
+
+install -d /etc/apt/sources.list.d
+printf 'deb [trusted=yes] %s ./\n' "$REPO" \
+    > /etc/apt/sources.list.d/olddeb.list
+
+echo "OldDeb repository enabled: $REPO"
+apt-get update
+
+if [ "${1:-}" = "--install" ]; then
+    apt-get install -y olddeb-base olddeb-desktop olddeb-browser
+fi
+
+cat <<'EOF'
+
+Done. From now on OldDeb updates with:
+
+  sudo apt update && sudo apt upgrade
+
+EOF

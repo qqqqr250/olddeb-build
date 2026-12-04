@@ -81,12 +81,19 @@ rm -f "$MNT/etc/systemd/system/getty@tty1.service.d/autologin.conf"
 rmdir "$MNT/etc/systemd/system/getty@tty1.service.d" 2>/dev/null || true
 
 # The chroot is branded for the live session; the disk image boots installed.
-cat > "$MNT/etc/motd" <<'EOF'
+case "$ARCH" in
+    amd64) BROWSER_NAME="Helium" ;;
+    i386)  BROWSER_NAME="Firefox ESR" ;;
+    *)     BROWSER_NAME="none" ;;
+esac
+
+cat > "$MNT/etc/motd" <<EOF
 
   OldDeb 12 (bookworm)
   --------------------
 
   Desktop:           startx   (Openbox + deshell, needs 512 MB RAM)
+  Browser:           $BROWSER_NAME
   Network status:    ip -br a ; cat /etc/resolv.conf
   SSH (disabled):    sudo systemctl start ssh
   Low-RAM status:    sudo zramctl ; free -h

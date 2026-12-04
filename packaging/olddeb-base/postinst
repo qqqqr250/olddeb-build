@@ -1,0 +1,52 @@
+#!/bin/sh
+set -e
+
+# The package targets installed systems; the live session gets its MOTD from
+# the live-build hook. Regenerate both files so upgrades pick up new wording.
+case "$(dpkg --print-architecture)" in
+    amd64) BROWSER_NAME="Helium" ;;
+    i386)  BROWSER_NAME="Firefox ESR" ;;
+    *)     BROWSER_NAME="none" ;;
+esac
+
+if [ -d /run/systemd/system ]; then
+    systemctl enable zramswap.service >/dev/null 2>&1 || true
+    systemctl enable earlyoom.service >/dev/null 2>&1 || true
+fi
+
+# These two files are conffiles of earlyoom and zram-tools. Edit the settings
+# in place rather than shipping the files and fighting dpkg over ownership.
+set_conf() {
+    file="$1" key="$2" value="$3"
+    if [ ! -f "$file" ]; then
+        printf '%s=%s\n' "$key" "$value" > "$file"
+    elif grep -q "^$key=" "$file"; then
+        sed -i "s|^$key=.*|$key=$value|" "$file"
+    else
+        printf '%s=%s\n' "$key" "$value" >> "$file"
+    fi
+}
+
+set_conf /etc/default/earlyoom EARLYOOM_ARGS '"-m 5 -s 5"'
+set_conf /etc/default/zramswap ALGO zstd
+set_conf /etc/default/zramswap PERCENT 50
+set_conf /etc/default/zramswap PRIORITY 100
+
+cat > /etc/motd <<EOF
+
+  OldDeb 12 (bookworm)
+  --------------------
+
+  Desktop:           startx   (Openbox + deshell, needs 512 MB RAM)
+  Browser:           $BROWSER_NAME
+  Network status:    ip -br a ; cat /etc/resolv.conf
+  SSH (disabled):    sudo systemctl start ssh
+  Low-RAM status:    sudo zramctl ; free -h
+  Updates:           sudo apt update && sudo apt upgrade
+
+  User: user / live   (sudo asks for the password)
+  Docs: /usr/share/doc/olddeb/README.md
+
+EOF
+
+exit 0

@@ -10,6 +10,7 @@ the released images.
 | Architectures | i386 (`linux-image-686`, non-PAE) and amd64 |
 | Boot | BIOS only — syslinux/isolinux, hybrid ISO |
 | Session | CLI by default; `startx` starts Xorg + Openbox + deshell |
+| Browser | Helium 0.22.6.1 (amd64), Firefox ESR (i386) |
 | Output | live ISO, raw disk image, rootfs tarball |
 
 ## Build
@@ -29,8 +30,9 @@ Builds run in `/var/tmp/olddeb-build/<arch>` (outside the source tree, to avoid
 problems with spaces in paths); the ISO lands in `out/` as
 `olddeb-<dist>-<arch>-desktop.iso`. The `v12` tag is the CLI source used for the
 [v12 release](https://github.com/qqqqr250/olddeb/releases/tag/v12); `v12.1` adds
-the desktop to the live ISOs, and `v12.2` rebuilds the raw disk images and rootfs
-tarballs from the same desktop-enabled source.
+the desktop to the live ISOs, `v12.2` rebuilds the raw disk images and rootfs
+tarballs from the same desktop-enabled source, and `v12.3` makes Helium the
+default browser on amd64 and Firefox ESR the default on i386.
 
 ## Layout
 
@@ -42,14 +44,71 @@ config/
                           deshell (vendored 0.1.1), xinitrc, launcher entries
   package-lists/          installed package set
   preseed/
+packaging/
+  olddeb-base/            installer, low-RAM config, branding (deb)
+  olddeb-desktop/         deshell + X session (deb)
+  olddeb-browser/         Helium (amd64) / Firefox ESR (i386) (deb)
+  olddeb-repo/            apt source + olddeb-enable-repo (deb)
 scripts/
   build.sh                ISO build (live-build wrapper)
+  fetch-helium.sh         download/verify the pinned Helium tarball
+  make-packages.sh        build the olddeb-*.deb update packages
+  make-repo.sh            generate the flat apt repository
   make-disk-image.sh      MBR/ext4 image with GRUB
   make-rootfs.sh          rootfs tarball
   setup-host.sh           host dependencies
   test-qemu.sh            boot an artifact in QEMU
   probe.sh                package/name validation
 ```
+
+## Browser
+
+Helium is a Chromium-based browser and upstream publishes x86_64 and arm64
+builds only, so there is no 32-bit package. On amd64, `build.sh` downloads the
+pinned `0.22.6.1` tarball, verifies its SHA-256, and stages it under
+`/opt/helium`; `/usr/bin/helium` points at the upstream wrapper. On i386 the
+image installs Debian's `firefox-esr` instead. Both editions set the browser in
+`/etc/xdg/mimeapps.list` and `/home/user/.config/mimeapps.list`, register it as
+`x-www-browser`, and export `$BROWSER`.
+
+The download is cached in `/var/tmp/olddeb-build/cache`, so repeated builds do
+not fetch the 127 MB archive again. To bump the browser, change `VERSION` and
+`SHA256` in `scripts/fetch-helium.sh` and `packaging/olddeb-browser/install-helium`.
+Helium's sandbox needs unprivileged user namespaces; the amd64 image ships a
+sysctl drop-in that keeps them enabled. `links2` and `w3m` remain installed for
+text-only and low-RAM use.
+
+## Updates
+
+The same files are also built as Debian packages, so an installed system can
+update in place instead of reinstalling:
+
+```
+https://qqqqr250.github.io/olddeb/repo
+```
+
+`build.sh` runs `make-packages.sh`, stages the matching `.deb` files in the
+image, and the `0800-olddeb-packages.chroot` hook installs them. That gives the
+image dpkg ownership and `/etc/apt/sources.list.d/olddeb.list`, so:
+
+```sh
+sudo apt update && sudo apt upgrade
+```
+
+updates `olddeb-base`, `olddeb-desktop`, `olddeb-browser` and `olddeb-repo`
+alongside Debian. To publish a release, build the packages and regenerate the
+flat repository, then copy `repo/` to `docs/repo/` in the product repository:
+
+```sh
+VERSION=12.4 ./scripts/make-packages.sh
+./scripts/make-repo.sh
+```
+
+Older installs enable the repository once with `olddeb-enable-repo --install`
+(from the `olddeb-repo` package, also attached to the release). The repository
+is unsigned and served over HTTPS from GitHub Pages; apt trusts it explicitly.
+The Helium tarball is not stored in the repository — the amd64 browser package
+downloads it, with a pinned SHA-256, during installation.
 
 ## What the build changes
 
@@ -64,6 +123,8 @@ scripts/
   the upstream installer is per-user, and ships a default
   `/etc/X11/xinit/xinitrc` that starts Openbox and deshell for every user.
   The session is opt-in: `startx` on a text console.
+- Installs the `olddeb-*` update packages, so the desktop, browser and base
+  files are dpkg-owned and upgrade through apt.
 
 Disk images remove autologin, require a password for `sudo`, rewrite the MOTD
 for an installed system, and regenerate SSH host keys.

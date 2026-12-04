@@ -1,0 +1,76 @@
+#!/bin/sh
+set -e
+
+ARCH="$(dpkg --print-architecture)"
+FIRST_INSTALL=0
+[ -z "${2:-}" ] && FIRST_INSTALL=1
+
+case "$ARCH" in
+    amd64)
+        /usr/lib/olddeb/install-helium
+        BROWSER_BIN="helium"
+        BROWSER_DESKTOP="helium.desktop"
+
+        # Helium's sandbox uses unprivileged user namespaces; Debian 12 ships
+        # them enabled, but keep it explicit.
+        printf 'kernel.unprivileged_userns_clone = 1\n' \
+            > /etc/sysctl.d/90-olddeb-userns.conf
+        ;;
+    i386)
+        # 32-bit edition: Debian's Firefox ESR, because Helium is 64-bit only.
+        BROWSER_BIN="firefox-esr"
+        BROWSER_DESKTOP="firefox-esr.desktop"
+        ;;
+    *)
+        echo "ERROR: unsupported architecture: $ARCH" >&2
+        exit 1
+        ;;
+esac
+
+update-alternatives --install /usr/bin/x-www-browser x-www-browser \
+    "/usr/bin/$BROWSER_BIN" 100
+if [ "$FIRST_INSTALL" = 1 ]; then
+    update-alternatives --set x-www-browser "/usr/bin/$BROWSER_BIN"
+fi
+
+# Only add the MIME defaults when nothing claims http/https yet; a browser the
+# user picked themselves is left alone on upgrades.
+set_mimeapps() {
+    file="$1"
+    if [ -e "$file" ] && grep -q '^x-scheme-handler/https=' "$file"; then
+        return 0
+    fi
+    mkdir -p "$(dirname "$file")"
+    printf '%s\n' \
+        '[Default Applications]' \
+        "text/html=$BROWSER_DESKTOP" \
+        "application/xhtml+xml=$BROWSER_DESKTOP" \
+        "x-scheme-handler/http=$BROWSER_DESKTOP" \
+        "x-scheme-handler/https=$BROWSER_DESKTOP" \
+        > "$file"
+}
+
+set_mimeapps /etc/xdg/mimeapps.list
+if [ -d /home/user ]; then
+    install -d -o user -g user /home/user/.config
+    set_mimeapps /home/user/.config/mimeapps.list
+    chown user:user /home/user/.config /home/user/.config/mimeapps.list
+fi
+
+cat > /etc/profile.d/olddeb-browser.sh <<EOF
+export BROWSER="$BROWSER_BIN"
+EOF
+chmod 0644 /etc/profile.d/olddeb-browser.sh
+
+touch /etc/environment
+if grep -q '^BROWSER=' /etc/environment; then
+    sed -i "s|^BROWSER=.*|BROWSER=$BROWSER_BIN|" /etc/environment
+else
+    printf 'BROWSER=%s\n' "$BROWSER_BIN" >> /etc/environment
+fi
+
+if command -v update-desktop-database >/dev/null 2>&1; then
+    update-desktop-database /usr/share/applications >/dev/null 2>&1 || true
+fi
+
+exit 0

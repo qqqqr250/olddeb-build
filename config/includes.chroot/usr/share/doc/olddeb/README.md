@@ -20,6 +20,11 @@ Openbox menu. Programs found in the launcher include Terminal and
 "Install OldDeb to disk". Log out by closing deshell, or switch back to a text
 console with Ctrl+Alt+F2.
 
+The default browser is **Helium** on amd64 and **Firefox ESR** on i386. Helium
+has no 32-bit build, so the i386 edition ships Debian's Firefox instead.
+`xdg-open`, `x-www-browser` and `$BROWSER` all point at the right browser.
+Links2 and w3m remain available for low-RAM or text-only use.
+
 ## Network
 
 ```sh

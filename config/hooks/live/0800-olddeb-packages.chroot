@@ -1,0 +1,17 @@
+#!/bin/sh
+# Install the locally built olddeb-* packages into the image.
+#
+# They carry the same files as includes.chroot, but with dpkg ownership, so
+# the installed system can update them later through the OldDeb apt
+# repository. scripts/build.sh stages the matching .debs next to this hook.
+set -e
+
+DIR=/var/cache/olddeb-debs
+
+if [ ! -d "$DIR" ]; then
+    echo "olddeb packages: nothing staged, skipping"
+    exit 0
+fi
+
+dpkg -i "$DIR"/*.deb
+rm -rf "$DIR"
