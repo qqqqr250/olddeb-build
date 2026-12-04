@@ -101,7 +101,9 @@ while :; do
     whiptail --title "$TITLE" --msgbox "Passwords do not match." 10 60
 done
 
-if whiptail --title "$TITLE" --yesno "Enable automatic login on tty1?" 10 60; then
+if whiptail --title "$TITLE" --yesno \
+    "Start the desktop automatically at boot?\n\nThis enables automatic login on tty1 and starts the graphical session. Ctrl+Alt+F2 still gives a console." \
+    12 70; then
     AUTOLOGIN=1
 else
     AUTOLOGIN=0
@@ -163,9 +165,44 @@ rm -f "$MNT/etc/sudoers.d/olddeb-live"
 
 printf 'user:%s\n' "$PASS1" | chroot "$MNT" chpasswd || die "Cannot set the user password."
 
-if [ "$AUTOLOGIN" = 0 ]; then
+case "$(dpkg --print-architecture)" in
+    amd64) BROWSER_NAME="Helium" ;;
+    i386)  BROWSER_NAME="Firefox ESR" ;;
+    *)     BROWSER_NAME="none" ;;
+esac
+
+# The live medium is CLI-first. An installed system with automatic login also
+# starts the desktop; without it, the user runs startx after logging in.
+install -d "$MNT/etc/olddeb"
+if [ "$AUTOLOGIN" = 1 ]; then
+    : > "$MNT/etc/olddeb/installed"
+    DESKTOP_LINE="starts automatically on tty1 (Ctrl+Alt+F2 for a console)"
+else
+    rm -f "$MNT/etc/olddeb/installed"
     rm -f "$MNT/etc/systemd/system/getty@tty1.service.d/autologin.conf"
+    DESKTOP_LINE="startx   (Openbox + deshell, needs 512 MB RAM)"
 fi
+
+# The installer launcher entry is for the live medium only.
+rm -f "$MNT/usr/share/applications/olddeb-install.desktop"
+
+cat > "$MNT/etc/motd" <<EOF
+
+  OldDeb 12 (bookworm)
+  --------------------
+
+  Desktop:           $DESKTOP_LINE
+  Browser:           $BROWSER_NAME
+  Network status:    ip -br a ; cat /etc/resolv.conf
+  SSH (disabled):    sudo systemctl start ssh
+  Firewall:          default-deny inbound (olddeb-firewall)
+  Low-RAM status:    sudo zramctl ; free -h
+  Updates:           sudo apt update && sudo apt upgrade
+
+  User: user   (sudo asks for the password)
+  Docs: /usr/share/doc/olddeb/README.md
+
+EOF
 
 if [ "$ENABLE_SSH" = 1 ]; then
     chroot "$MNT" systemctl enable ssh.service >/dev/null 2>&1 || true

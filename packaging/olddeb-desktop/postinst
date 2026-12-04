@@ -22,4 +22,13 @@ if command -v update-desktop-database >/dev/null 2>&1; then
     update-desktop-database /usr/share/applications >/dev/null 2>&1 || true
 fi
 
+# The installer launcher entry belongs to live media, where a hook creates it.
+# Older packages shipped it to every system; drop the leftover on installs.
+if [ ! -d /run/live ]; then
+    rm -f /usr/share/applications/olddeb-install.desktop
+    if command -v update-desktop-database >/dev/null 2>&1; then
+        update-desktop-database /usr/share/applications >/dev/null 2>&1 || true
+    fi
+fi
+
 exit 0

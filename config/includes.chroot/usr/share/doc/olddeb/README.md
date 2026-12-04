@@ -11,14 +11,18 @@ optional graphical desktop: Xorg + Openbox + the deshell shell.
 
 ## Desktop
 
+On an installed system with automatic login (the default), tty1 logs in as
+`user` and starts the desktop automatically; Ctrl+Alt+F2 gives a console. The
+live medium stays on the text console: log in and run
+
 ```sh
 startx
 ```
 
 `Super+Space` opens the deshell launcher, right-clicking the desktop opens the
-Openbox menu. Programs found in the launcher include Terminal and
-"Install OldDeb to disk". Log out by closing deshell, or switch back to a text
-console with Ctrl+Alt+F2.
+Openbox menu. Programs found in the launcher include Terminal and, on the live
+medium, "Install OldDeb to disk". Log out by closing deshell, or switch back to
+a text console with Ctrl+Alt+F2.
 
 The default browser is **Helium** on amd64 and **Firefox ESR** on i386. Helium
 has no 32-bit build, so the i386 edition ships Debian's Firefox instead.
@@ -59,8 +63,9 @@ sudo install-to-disk
 ```
 
 The installer asks for the target disk, hostname, user and password, and
-installs GRUB. Everything on the target disk is erased. Installed systems keep
-autologin off; log in on tty1 and run `startx` for the desktop.
+installs GRUB. Everything on the target disk is erased. By default the
+installed system autologins `user` on tty1 and starts the desktop; say no to
+that question to keep the text console. `sudo` always asks for the password.
 
 ## Persistence
 

@@ -40,6 +40,7 @@ tar -C "$CHROOT" --xattrs --acls --numeric-owner \
     --exclude=./proc/* --exclude=./sys/* --exclude=./dev/* --exclude=./run/* \
     --exclude=./tmp/* --exclude=./var/tmp/* --exclude=./mnt/* --exclude=./media/* \
     --exclude=./etc/ssh/ssh_host_* \
+    --exclude=./usr/share/applications/olddeb-install.desktop \
     -cf "$TMP" .
 
 # Compress from a regular file so zstd can use all cores.

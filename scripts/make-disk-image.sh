@@ -87,11 +87,21 @@ EOF
 rm -f "$MNT/etc/machine-id"
 touch "$MNT/etc/machine-id"
 
-# The disk image is not a live session: require the password for sudo and do
-# not auto-login. Credentials are user / live (see README).
+# The disk image is an installed system: require the password for sudo, but
+# autologin on tty1 and let /etc/profile.d/olddeb-desktop-autostart.sh start the
+# desktop. Ctrl+Alt+F2 still gives a console. Credentials are user / live.
 rm -f "$MNT/etc/sudoers.d/olddeb-live"
-rm -f "$MNT/etc/systemd/system/getty@tty1.service.d/autologin.conf"
-rmdir "$MNT/etc/systemd/system/getty@tty1.service.d" 2>/dev/null || true
+install -d "$MNT/etc/olddeb"
+: > "$MNT/etc/olddeb/installed"
+install -d "$MNT/etc/systemd/system/getty@tty1.service.d"
+cat > "$MNT/etc/systemd/system/getty@tty1.service.d/autologin.conf" <<'EOF'
+[Service]
+ExecStart=
+ExecStart=-/sbin/agetty --autologin user --noclear %I $TERM
+EOF
+
+# The installer launcher entry is for live media only.
+rm -f "$MNT/usr/share/applications/olddeb-install.desktop"
 
 # The chroot is branded for the live session; the disk image boots installed.
 case "$ARCH" in
@@ -105,7 +115,7 @@ cat > "$MNT/etc/motd" <<EOF
   OldDeb 12 (bookworm)
   --------------------
 
-  Desktop:           startx   (Openbox + deshell, needs 512 MB RAM)
+  Desktop:           starts automatically on tty1 (Ctrl+Alt+F2 for a console)
   Browser:           $BROWSER_NAME
   Network status:    ip -br a ; cat /etc/resolv.conf
   SSH (disabled):    sudo systemctl start ssh

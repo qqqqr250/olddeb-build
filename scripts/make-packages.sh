@@ -8,7 +8,7 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-VERSION="${1:-${VERSION:-12.4}}"
+VERSION="${1:-${VERSION:-12.4.1}}"
 OUT="${OUT:-$ROOT/repo}"
 INCLUDES="$ROOT/config/includes.chroot"
 PKG="$ROOT/packaging"
@@ -99,10 +99,10 @@ build olddeb-base all \
 
 # ---- olddeb-desktop -------------------------------------------------------
 add olddeb-desktop \
+    etc/profile.d/olddeb-desktop-autostart.sh \
     usr/bin/deshell \
     usr/lib/deshell \
     usr/share/applications/deshell.desktop \
-    usr/share/applications/olddeb-install.desktop \
     usr/share/applications/olddeb-terminal.desktop \
     usr/share/doc/deshell
 stage_common olddeb-desktop
