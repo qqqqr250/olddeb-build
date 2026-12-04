@@ -16,6 +16,14 @@ CHROOT="$WORK/$ARCH/chroot"
     exit 1
 }
 
+# dpkg needs start-stop-daemon. live-build moves it aside while it works, and an
+# interrupted run can leave it missing; shipping that would break apt.
+if [ ! -x "$CHROOT/sbin/start-stop-daemon" ] &&
+   [ ! -x "$CHROOT/usr/sbin/start-stop-daemon" ]; then
+    echo "ERROR: start-stop-daemon missing from $CHROOT" >&2
+    exit 1
+fi
+
 # Package indexes and apt caches are rebuilt on first boot; keep them out of
 # the tarball so releases do not carry a stale copy.
 rm -rf "$CHROOT"/var/lib/apt/lists/*
