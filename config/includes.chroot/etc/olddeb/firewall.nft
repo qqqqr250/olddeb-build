@@ -1,0 +1,42 @@
+#!/usr/sbin/nft -f
+#
+# OldDeb default firewall: drop new inbound connections, allow replies.
+#
+# Loaded by olddeb-firewall.service at boot. To allow SSH:
+#   1. uncomment the "tcp dport 22 accept" line below
+#   2. sudo systemctl reload olddeb-firewall
+#   3. sudo systemctl start ssh
+#
+# Outbound traffic is unrestricted. Loopback, replies to outgoing
+# connections, ICMP (ping, IPv6 neighbour discovery) and DHCP client
+# replies are always allowed.
+
+flush ruleset
+
+table inet filter {
+    chain input {
+        type filter hook input priority filter; policy drop;
+
+        iif lo accept
+        ct state established,related accept
+        ct state invalid drop
+
+        ip protocol icmp accept
+        ip6 nexthdr ipv6-icmp accept
+
+        # DHCP / DHCPv6 client replies.
+        udp sport 67 udp dport 68 accept
+        udp sport 547 udp dport 546 accept
+
+        # SSH (disabled by default; see the header above).
+        #tcp dport 22 accept
+    }
+
+    chain forward {
+        type filter hook forward priority filter; policy drop;
+    }
+
+    chain output {
+        type filter hook output priority filter; policy accept;
+    }
+}

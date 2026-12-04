@@ -3,10 +3,11 @@ Version: @VERSION@
 Architecture: all
 Maintainer: OldDeb <olddeb@users.noreply.github.com>
 Installed-Size: @SIZE@
-Depends: zram-tools, earlyoom, dhcpcd-base, systemd, ca-certificates, whiptail
+Depends: zram-tools, earlyoom, dhcpcd-base, nftables, systemd, ca-certificates, whiptail
 Section: misc
 Priority: optional
 Homepage: https://github.com/qqqqr250/olddeb
 Description: OldDeb base system helpers
- Installer, Wi-Fi helper, low-RAM tuning (zram, earlyoom, journald) and
- branding for OldDeb, a Debian 12 based system for old PCs.
+ Installer, Wi-Fi helper, low-RAM tuning (zram, earlyoom, journald), a
+ default-deny inbound firewall and branding for OldDeb, a Debian 12 based
+ system for old PCs.

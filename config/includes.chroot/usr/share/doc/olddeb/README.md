@@ -33,6 +33,25 @@ sudo wifi-connect "SSID" "password"
 sudo systemctl start ssh        # SSH is installed but off by default
 ```
 
+## Firewall
+
+Inbound connections are denied by default by `olddeb-firewall` (nftables).
+Loopback, replies to outgoing connections, ping and DHCP are allowed. SSH stays
+closed even after `systemctl start ssh`; to allow it, uncomment the
+`tcp dport 22 accept` line in `/etc/olddeb/firewall.nft`, then:
+
+```sh
+sudo systemctl reload olddeb-firewall
+```
+
+## Updates
+
+OldDeb components come from the OldDeb apt repository, already configured:
+
+```sh
+sudo apt update && sudo apt upgrade
+```
+
 ## Install to disk
 
 ```sh

@@ -110,6 +110,16 @@ is unsigned and served over HTTPS from GitHub Pages; apt trusts it explicitly.
 The Helium tarball is not stored in the repository — the amd64 browser package
 downloads it, with a pinned SHA-256, during installation.
 
+## Firewall
+
+`olddeb-base` ships `/etc/olddeb/firewall.nft` and enables
+`olddeb-firewall.service`, a default-deny inbound nftables ruleset. Loopback,
+replies to outgoing connections, ICMP and DHCP client replies are allowed;
+outbound traffic is unrestricted. SSH stays closed even when the service is
+started — uncomment `tcp dport 22 accept` in the rules file and reload the
+unit. The service is enabled during the build and loaded at boot; the postinst
+never starts it, so an upgrade cannot cut an active SSH session.
+
 ## What the build changes
 
 - Renames the kernel/initrd to `/live/vmlinuz` and `/live/initrd.img`, rewrites
@@ -117,8 +127,9 @@ downloads it, with a pinned SHA-256, during installation.
 - Creates an isolated empty cpio `bootlogo` archive (live-build 3.0 workaround).
 - Copies hooks from `config/hooks/live/*.chroot` into `config/hooks/*.chroot`,
   since the host live-build version only honours the latter.
-- Enables `dhcpcd`, `zramswap`, `earlyoom`, volatile journald, and the live
-  user with passwordless sudo and tty1 autologin.
+- Enables `dhcpcd`, `zramswap`, `earlyoom`, volatile journald, the
+  default-deny `olddeb-firewall`, and the live user with passwordless sudo and
+  tty1 autologin.
 - Installs deshell system-wide (`/usr/lib/deshell` + `/usr/bin/deshell`) because
   the upstream installer is per-user, and ships a default
   `/etc/X11/xinit/xinitrc` that starts Openbox and deshell for every user.

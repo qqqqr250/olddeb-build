@@ -8,7 +8,7 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-VERSION="${1:-${VERSION:-12.3}}"
+VERSION="${1:-${VERSION:-12.4}}"
 OUT="${OUT:-$ROOT/repo}"
 INCLUDES="$ROOT/config/includes.chroot"
 PKG="$ROOT/packaging"
@@ -84,16 +84,18 @@ build() {
 # /etc/default/earlyoom, /etc/default/zramswap and /etc/dhcpcd.conf belong to
 # other packages; olddeb-base's postinst edits them instead of shipping them.
 add olddeb-base \
+    etc/olddeb/firewall.nft \
     etc/sysctl.d/99-olddeb-lowram.conf \
     etc/systemd/journald.conf.d/olddeb.conf \
     etc/systemd/system/dhcpcd.service \
     etc/systemd/system/olddeb-resolv.service \
+    usr/lib/systemd/system/olddeb-firewall.service \
     usr/local/sbin/install-to-disk \
     usr/local/sbin/wifi-connect \
     usr/share/doc/olddeb/README.md
 stage_common olddeb-base
 build olddeb-base all \
-    "zram-tools, earlyoom, dhcpcd-base, systemd, ca-certificates, whiptail"
+    "zram-tools, earlyoom, dhcpcd-base, nftables, systemd, ca-certificates, whiptail"
 
 # ---- olddeb-desktop -------------------------------------------------------
 add olddeb-desktop \

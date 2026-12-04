@@ -101,6 +101,7 @@ cat > "$MNT/etc/motd" <<EOF
   Browser:           $BROWSER_NAME
   Network status:    ip -br a ; cat /etc/resolv.conf
   SSH (disabled):    sudo systemctl start ssh
+  Firewall:          default-deny inbound (olddeb-firewall)
   Low-RAM status:    sudo zramctl ; free -h
   Updates:           sudo apt update && sudo apt upgrade
 

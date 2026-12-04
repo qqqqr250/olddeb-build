@@ -14,6 +14,16 @@ if [ -d /run/systemd/system ]; then
     systemctl enable earlyoom.service >/dev/null 2>&1 || true
 fi
 
+# Enable the default-deny firewall, but do not start it here: on an upgrade
+# that could cut an active SSH session. It loads at the next boot.
+if command -v deb-systemd-helper >/dev/null 2>&1; then
+    deb-systemd-helper enable olddeb-firewall.service >/dev/null 2>&1 || true
+else
+    install -d /etc/systemd/system/sysinit.target.wants
+    ln -sf /usr/lib/systemd/system/olddeb-firewall.service \
+        /etc/systemd/system/sysinit.target.wants/olddeb-firewall.service
+fi
+
 # These two files are conffiles of earlyoom and zram-tools. Edit the settings
 # in place rather than shipping the files and fighting dpkg over ownership.
 set_conf() {
@@ -41,6 +51,7 @@ cat > /etc/motd <<EOF
   Browser:           $BROWSER_NAME
   Network status:    ip -br a ; cat /etc/resolv.conf
   SSH (disabled):    sudo systemctl start ssh
+  Firewall:          default-deny inbound (olddeb-firewall)
   Low-RAM status:    sudo zramctl ; free -h
   Updates:           sudo apt update && sudo apt upgrade
 

@@ -56,7 +56,7 @@ fi
 # ones for this architecture. A chroot hook installs them, so the image ships
 # with dpkg ownership and later updates come through the OldDeb apt repo.
 PKG_VERSION="${VERSION:-$(git -C "$ROOT" describe --tags --abbrev=0 2>/dev/null | sed 's/^v//')}"
-PKG_VERSION="${PKG_VERSION:-12.3}"
+PKG_VERSION="${PKG_VERSION:-12.4}"
 VERSION="$PKG_VERSION" "$ROOT/scripts/make-packages.sh" >/dev/null
 DEBDIR="$BUILD/config/includes.chroot/var/cache/olddeb-debs"
 mkdir -p "$DEBDIR"
