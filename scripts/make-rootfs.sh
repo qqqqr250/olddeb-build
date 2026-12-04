@@ -16,6 +16,11 @@ CHROOT="$WORK/$ARCH/chroot"
     exit 1
 }
 
+# Package indexes and apt caches are rebuilt on first boot; keep them out of
+# the tarball so releases do not carry a stale copy.
+rm -rf "$CHROOT"/var/lib/apt/lists/*
+rm -f "$CHROOT"/var/cache/apt/*.bin "$CHROOT"/var/cache/apt/archives/*.deb
+
 mkdir -p "$ROOT/out"
 OUT="$ROOT/out/olddeb-12-$ARCH-rootfs.tar.zst"
 

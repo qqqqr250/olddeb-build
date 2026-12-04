@@ -16,6 +16,11 @@ CHROOT="$WORK/$ARCH/chroot"
     exit 1
 }
 
+# Package indexes and apt caches are rebuilt on first boot; keep them out of
+# the image so releases do not carry a stale copy.
+rm -rf "$CHROOT"/var/lib/apt/lists/*
+rm -f "$CHROOT"/var/cache/apt/*.bin "$CHROOT"/var/cache/apt/archives/*.deb
+
 mkdir -p "$ROOT/out"
 MNT=""
 LOOP=""
