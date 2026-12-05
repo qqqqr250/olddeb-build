@@ -1,0 +1,14 @@
+Package: olddeb-fetch
+Version: @VERSION@
+Architecture: all
+Maintainer: OldDeb <olddeb@users.noreply.github.com>
+Installed-Size: @SIZE@
+Depends: olddeb-base (>= 12.4.2)
+Section: utils
+Priority: optional
+Homepage: https://github.com/qqqqr250/olddeb
+Description: fetch terminal tool (transitional package)
+ fetch now ships in olddeb-base, which every OldDeb system already has, so
+ a normal `apt upgrade` delivers it. This small package exists so the
+ documented `apt install olddeb-fetch` command keeps working; it installs
+ olddeb-base and contains no files of its own.

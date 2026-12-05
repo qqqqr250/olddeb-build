@@ -13,6 +13,8 @@ if [ ! -d "$DIR" ]; then
     exit 0
 fi
 
+# olddeb-base now ships fetch, so there is no separate dependency to install
+# first; dpkg configures the whole set in dependency order.
 dpkg -i "$DIR"/*.deb
 rm -rf "$DIR"
 

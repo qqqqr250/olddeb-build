@@ -1,0 +1,12 @@
+#!/bin/sh
+# Run the static fetch binary that matches this machine. olddeb-base ships
+# both builds so the package stays Architecture: all and a normal
+# `apt upgrade` can deliver fetch.
+case "$(uname -m)" in
+    x86_64|amd64) exec /usr/lib/olddeb/fetch/fetch-amd64 "$@" ;;
+    i?86)         exec /usr/lib/olddeb/fetch/fetch-i386 "$@" ;;
+    *)
+        echo "fetch: unsupported architecture: $(uname -m)" >&2
+        exit 1
+        ;;
+esac

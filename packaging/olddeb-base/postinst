@@ -42,22 +42,48 @@ set_conf /etc/default/zramswap ALGO zstd
 set_conf /etc/default/zramswap PERCENT 50
 set_conf /etc/default/zramswap PRIORITY 100
 
+if [ -d /run/live ] && [ -x /usr/lib/olddeb/write-live-motd ]; then
+    # Upgrading inside the live session must keep the live MOTD.
+    /usr/lib/olddeb/write-live-motd
+else
+
+if [ -f /etc/olddeb/installed ]; then
+    DESKTOP_LINE="starts automatically on tty1 (Ctrl+Alt+F2 for a console)"
+else
+    DESKTOP_LINE="startx   (Openbox + deshell, needs 512 MB RAM)"
+fi
+
+if [ -e /etc/systemd/system/multi-user.target.wants/ssh.service ] ||
+   [ -e /etc/systemd/system/sshd.service ]; then
+    SSH_LINE="enabled on boot"
+else
+    SSH_LINE="disabled (sudo systemctl start ssh)"
+fi
+
+if [ -f /etc/crypttab ] && grep -q '^cryptroot' /etc/crypttab; then
+    ENCRYPT_LINE="LUKS (passphrase at boot)"
+else
+    ENCRYPT_LINE="none"
+fi
+
 cat > /etc/motd <<EOF
 
   OldDeb 12 (bookworm)
   --------------------
 
-  Desktop:           startx   (Openbox + deshell, needs 512 MB RAM)
+  Desktop:           $DESKTOP_LINE
   Browser:           $BROWSER_NAME
   Network status:    ip -br a ; cat /etc/resolv.conf
-  SSH (disabled):    sudo systemctl start ssh
+  SSH:               $SSH_LINE
+  Encryption:        $ENCRYPT_LINE
   Firewall:          default-deny inbound (olddeb-firewall)
   Low-RAM status:    sudo zramctl ; free -h
   Updates:           sudo apt update && sudo apt upgrade
 
-  User: user / live   (sudo asks for the password)
+  User: user   (sudo asks for the password)
   Docs: /usr/share/doc/olddeb/README.md
 
 EOF
+fi
 
 exit 0

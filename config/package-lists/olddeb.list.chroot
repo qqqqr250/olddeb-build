@@ -114,6 +114,8 @@ grub-pc-bin
 squashfs-tools
 whiptail
 dialog
+cryptsetup
+cryptsetup-initramfs
 # isohybrid (used by live-build's ISO stage)
 syslinux-utils
 

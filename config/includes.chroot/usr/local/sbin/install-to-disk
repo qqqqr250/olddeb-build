@@ -12,6 +12,11 @@ fi
 TITLE="OldDeb installer"
 MNT=""
 MNT_SQ=""
+LUKS=0
+LUKS_PASS=""
+ROOT_PART=""
+BOOT_PART=""
+TARGET_DESC="the target disk"
 
 cleanup() {
     set +e
@@ -26,6 +31,9 @@ cleanup() {
         umount "$MNT_SQ" 2>/dev/null
     fi
     [ -n "$MNT_SQ" ] && rmdir "$MNT_SQ" 2>/dev/null
+    if [ "$LUKS" = 1 ] && cryptsetup status cryptroot >/dev/null 2>&1; then
+        cryptsetup close cryptroot >/dev/null 2>&1
+    fi
     return 0
 }
 trap cleanup EXIT
@@ -115,40 +123,159 @@ else
     ENABLE_SSH=0
 fi
 
+if whiptail --title "$TITLE" --yesno \
+    "Encrypt the disk with LUKS?\n\n/boot stays unencrypted so GRUB can load the kernel; the rest of the system is encrypted and asks for a passphrase at every boot.\n\nThe passphrase is separate from the user password." \
+    16 74; then
+    LUKS=1
+    while :; do
+        LUKS_PASS1="$(whiptail --title "$TITLE" --passwordbox \
+            "Encryption passphrase (asked at every boot):" 10 64 3>&1 1>&2 2>&3)" || exit 0
+        if [ -z "$LUKS_PASS1" ]; then
+            whiptail --title "$TITLE" --msgbox "The passphrase must not be empty." 10 60
+            continue
+        fi
+        LUKS_PASS2="$(whiptail --title "$TITLE" --passwordbox \
+            "Repeat the encryption passphrase:" 10 64 3>&1 1>&2 2>&3)" || exit 0
+        [ "$LUKS_PASS1" = "$LUKS_PASS2" ] && break
+        whiptail --title "$TITLE" --msgbox "Passphrases do not match." 10 60
+    done
+    LUKS_PASS="$LUKS_PASS1"
+
+    # cryptsetup is needed here to format the target. The installed system
+    # gets its own copy below, because this runs in the live overlay and the
+    # installer copies the read-only squashfs, not the overlay.
+    if ! command -v cryptsetup >/dev/null 2>&1; then
+        if ! whiptail --title "$TITLE" --yesno \
+            "Encryption needs the cryptsetup package.\n\nInstall it now from the network?" \
+            12 70; then
+            die "Encryption needs cryptsetup."
+        fi
+        whiptail --title "$TITLE" --infobox "Installing cryptsetup ..." 8 70
+        apt-get update >/dev/null 2>&1 || die "apt-get update failed."
+        apt-get -y install cryptsetup >/dev/null 2>&1 ||
+            die "Cannot install cryptsetup."
+    fi
+fi
+
 # --- partition and format ---
 whiptail --title "$TITLE" --infobox "Partitioning $DEV ..." 8 70
-parted -s "$DEV" mklabel msdos || die "parted mklabel failed"
-parted -s "$DEV" mkpart primary ext4 2MiB 100% || die "parted mkpart failed"
-parted -s "$DEV" set 1 boot on >/dev/null 2>&1 || true
-partprobe "$DEV" >/dev/null 2>&1 || true
-sleep 2
+part_name() {
+    case "$DEV" in
+        *[0-9]) echo "${DEV}p$1" ;;
+        *)      echo "${DEV}$1" ;;
+    esac
+}
 
-case "$DEV" in
-    *[0-9]) PART="${DEV}p1" ;;
-    *)      PART="${DEV}1" ;;
-esac
-[ -b "$PART" ] || die "Partition $PART did not appear."
+if [ "$LUKS" = 1 ]; then
+    # 512 MiB unencrypted /boot, the rest is one LUKS container.
+    parted -s "$DEV" mklabel msdos || die "parted mklabel failed"
+    parted -s "$DEV" mkpart primary ext4 2MiB 514MiB ||
+        die "parted mkpart (boot) failed"
+    parted -s "$DEV" set 1 boot on >/dev/null 2>&1 || true
+    parted -s "$DEV" mkpart primary 514MiB 100% ||
+        die "parted mkpart (root) failed"
+    partprobe "$DEV" >/dev/null 2>&1 || true
+    sleep 2
 
-whiptail --title "$TITLE" --infobox "Creating ext4 filesystem on $PART ..." 8 70
-mkfs.ext4 -F -L olddeb "$PART" >/dev/null || die "mkfs.ext4 failed"
+    BOOT_PART="$(part_name 1)"
+    ROOT_PART="$(part_name 2)"
+    [ -b "$BOOT_PART" ] || die "Partition $BOOT_PART did not appear."
+    [ -b "$ROOT_PART" ] || die "Partition $ROOT_PART did not appear."
 
-MNT="$(mktemp -d)"
-mount "$PART" "$MNT" || die "Cannot mount $PART"
+    whiptail --title "$TITLE" --infobox \
+        "Formatting $BOOT_PART and the encrypted root ..." 8 70
+    mkfs.ext4 -F -L olddeb-boot "$BOOT_PART" >/dev/null ||
+        die "mkfs.ext4 failed on $BOOT_PART"
+    printf '%s' "$LUKS_PASS" |
+        cryptsetup luksFormat --type luks2 --pbkdf pbkdf2 --batch-mode \
+            --key-file - "$ROOT_PART" ||
+        die "cryptsetup luksFormat failed."
+    printf '%s' "$LUKS_PASS" |
+        cryptsetup luksOpen --key-file - "$ROOT_PART" cryptroot ||
+        die "cryptsetup luksOpen failed."
+    mkfs.ext4 -F -L olddeb-root /dev/mapper/cryptroot >/dev/null ||
+        die "mkfs.ext4 failed on the encrypted root"
+
+    MNT="$(mktemp -d)"
+    mount /dev/mapper/cryptroot "$MNT" || die "Cannot mount the encrypted root."
+    mkdir -p "$MNT/boot"
+    mount "$BOOT_PART" "$MNT/boot" || die "Cannot mount $BOOT_PART"
+    TARGET_DESC="the encrypted root on $ROOT_PART"
+else
+    parted -s "$DEV" mklabel msdos || die "parted mklabel failed"
+    parted -s "$DEV" mkpart primary ext4 2MiB 100% || die "parted mkpart failed"
+    parted -s "$DEV" set 1 boot on >/dev/null 2>&1 || true
+    partprobe "$DEV" >/dev/null 2>&1 || true
+    sleep 2
+
+    PART="$(part_name 1)"
+    [ -b "$PART" ] || die "Partition $PART did not appear."
+
+    whiptail --title "$TITLE" --infobox "Creating ext4 filesystem on $PART ..." 8 70
+    mkfs.ext4 -F -L olddeb "$PART" >/dev/null || die "mkfs.ext4 failed"
+
+    MNT="$(mktemp -d)"
+    mount "$PART" "$MNT" || die "Cannot mount $PART"
+    TARGET_DESC="$PART"
+fi
 
 # --- copy the live system ---
-whiptail --title "$TITLE" --infobox "Copying the system to $PART (several minutes) ..." 8 70
+whiptail --title "$TITLE" --infobox "Copying the system to $TARGET_DESC (several minutes) ..." 8 70
 rsync -aHAX --numeric-ids \
     --exclude=/proc/* --exclude=/sys/* --exclude=/dev/* --exclude=/run/* \
     --exclude=/tmp/* --exclude=/var/tmp/* --exclude=/mnt/* --exclude=/media/* \
     --exclude=/live/* --exclude=/lib/live/mount/* \
     "$SQ/" "$MNT/" || die "rsync failed"
 
-ROOT_UUID="$(blkid -s UUID -o value "$PART")"
-[ -n "$ROOT_UUID" ] || die "Cannot read the UUID of $PART."
+# Bind the virtual filesystems now: package scripts and ssh-keygen in the
+# target chroot need them, and the encrypted install uses apt there.
+for d in dev proc sys run; do
+    mkdir -p "$MNT/$d"
+    mount --bind "/$d" "$MNT/$d" || die "Bind mount of /$d failed."
+done
 
-cat > "$MNT/etc/fstab" <<EOF
+if [ "$LUKS" = 1 ]; then
+    BOOT_UUID="$(blkid -s UUID -o value "$BOOT_PART")"
+    LUKS_UUID="$(cryptsetup luksUUID "$ROOT_PART")"
+    [ -n "$BOOT_UUID" ] || die "Cannot read the UUID of $BOOT_PART."
+    [ -n "$LUKS_UUID" ] || die "Cannot read the LUKS UUID of $ROOT_PART."
+
+    cat > "$MNT/etc/fstab" <<EOF
+/dev/mapper/cryptroot  /      ext4  errors=remount-ro  0  1
+UUID=$BOOT_UUID        /boot  ext4  errors=remount-ro  0  2
+EOF
+
+    cat > "$MNT/etc/crypttab" <<EOF
+cryptroot UUID=$LUKS_UUID none luks
+EOF
+    chmod 0644 "$MNT/etc/crypttab"
+else
+    ROOT_UUID="$(blkid -s UUID -o value "$PART")"
+    [ -n "$ROOT_UUID" ] || die "Cannot read the UUID of $PART."
+
+    cat > "$MNT/etc/fstab" <<EOF
 UUID=$ROOT_UUID  /  ext4  errors=remount-ro  0  1
 EOF
+    rm -f "$MNT/etc/crypttab"
+fi
+
+if [ "$LUKS" = 1 ]; then
+    CRYPT_STATUS="$(chroot "$MNT" dpkg-query -W -f='${Status}' \
+        cryptsetup-initramfs 2>/dev/null || true)"
+    if ! grep -q 'install ok installed' <<<"$CRYPT_STATUS"; then
+        # The packages installed in the live overlay are not part of the
+        # squashfs that rsync copied, so add them to the target itself. Newer
+        # media that already ship them take the fast path above.
+        whiptail --title "$TITLE" --infobox \
+            "Installing encryption support in the installed system ..." 8 70
+        rm -f "$MNT/etc/resolv.conf"
+        cp -L /etc/resolv.conf "$MNT/etc/resolv.conf" 2>/dev/null || true
+        chroot "$MNT" apt-get update >/dev/null 2>&1 ||
+            die "apt-get update failed in the installed system; encryption needs network access."
+        chroot "$MNT" apt-get -y install cryptsetup cryptsetup-initramfs >/dev/null 2>&1 ||
+            die "Cannot install cryptsetup in the installed system."
+    fi
+fi
 
 echo "$HOSTNAME" > "$MNT/etc/hostname"
 cat > "$MNT/etc/hosts" <<EOF
@@ -186,6 +313,17 @@ fi
 # The installer launcher entry is for the live medium only.
 rm -f "$MNT/usr/share/applications/olddeb-install.desktop"
 
+if [ "$ENABLE_SSH" = 1 ]; then
+    SSH_LINE="enabled on boot"
+else
+    SSH_LINE="disabled (sudo systemctl start ssh)"
+fi
+if [ "$LUKS" = 1 ]; then
+    ENCRYPT_LINE="LUKS (passphrase at boot)"
+else
+    ENCRYPT_LINE="none"
+fi
+
 cat > "$MNT/etc/motd" <<EOF
 
   OldDeb 12 (bookworm)
@@ -194,7 +332,8 @@ cat > "$MNT/etc/motd" <<EOF
   Desktop:           $DESKTOP_LINE
   Browser:           $BROWSER_NAME
   Network status:    ip -br a ; cat /etc/resolv.conf
-  SSH (disabled):    sudo systemctl start ssh
+  SSH:               $SSH_LINE
+  Encryption:        $ENCRYPT_LINE
   Firewall:          default-deny inbound (olddeb-firewall)
   Low-RAM status:    sudo zramctl ; free -h
   Updates:           sudo apt update && sudo apt upgrade
@@ -211,11 +350,6 @@ else
 fi
 
 # --- bootloader ---
-for d in dev proc sys run; do
-    mkdir -p "$MNT/$d"
-    mount --bind "/$d" "$MNT/$d" || die "Bind mount of /$d failed."
-done
-
 # Host keys for the installed system (needs /dev/urandom).
 rm -f "$MNT"/etc/ssh/ssh_host_* 2>/dev/null || true
 chroot "$MNT" ssh-keygen -A >/dev/null 2>&1 || true
@@ -229,6 +363,13 @@ GRUB_CMDLINE_LINUX=""
 GRUB_DISABLE_OS_PROBER=true
 EOF
 
+if [ "$LUKS" = 1 ]; then
+    whiptail --title "$TITLE" --infobox \
+        "Building the initramfs for the encrypted root ..." 8 70
+    chroot "$MNT" update-initramfs -u -k all >/dev/null 2>&1 ||
+        die "update-initramfs failed; the system would not unlock at boot."
+fi
+
 chroot "$MNT" grub-install --target=i386-pc --recheck "$DEV" >/dev/null || die "grub-install failed."
 chroot "$MNT" update-grub >/dev/null || die "update-grub failed."
 
@@ -236,7 +377,9 @@ sync
 cleanup
 trap - EXIT
 
+MSG="Installation complete."
+[ "$LUKS" = 1 ] && MSG="$MSG The disk will ask for the encryption passphrase at boot."
 if whiptail --title "$TITLE" --yesno \
-    "Installation complete.\n\nRemove the live medium and reboot now?" 12 72; then
+    "$MSG\n\nRemove the live medium and reboot now?" 12 72; then
     reboot
 fi

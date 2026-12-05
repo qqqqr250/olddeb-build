@@ -8,7 +8,7 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-VERSION="${1:-${VERSION:-12.4.1}}"
+VERSION="${1:-${VERSION:-12.4.2}}"
 OUT="${OUT:-$ROOT/repo}"
 INCLUDES="$ROOT/config/includes.chroot"
 PKG="$ROOT/packaging"
@@ -16,6 +16,9 @@ STAGE="$(mktemp -d)"
 trap 'rm -rf "$STAGE"' EXIT
 
 mkdir -p "$OUT"
+# The real fetch package from earlier builds is replaced by the transitional
+# package below; drop stale copies so the repo only advertises the new one.
+rm -f "$OUT"/olddeb-fetch_*.deb
 
 # add PKG DIR_OR_FILE... -- copy paths from includes.chroot
 add() {
@@ -42,9 +45,9 @@ stage_common() {
 }
 
 build() {
-    local pkg="$1" arch="$2" deps="$3" size="${4:-}"
+    local pkg="$1" arch="$2" deps="$3" size="${4:-}" version="${5:-$VERSION}"
     local root="$STAGE/$pkg"
-    local deb="$OUT/${pkg}_${VERSION}_${arch}.deb"
+    local deb="$OUT/${pkg}_${version}_${arch}.deb"
 
     # Normalise modes: the source tree is checked out group-writable and some
     # scripts are not marked executable, while the image build chmods them.
@@ -52,7 +55,10 @@ build() {
     find "$root" -type f -exec chmod 0644 {} +
     local f
     for f in usr/bin/deshell usr/bin/olddeb-enable-repo \
+             usr/bin/fetch usr/lib/olddeb/fetch/fetch-amd64 \
+             usr/lib/olddeb/fetch/fetch-i386 \
              usr/lib/olddeb/install-helium etc/X11/xinit/xinitrc \
+             usr/lib/olddeb/write-live-motd \
              usr/local/sbin/install-to-disk usr/local/sbin/wifi-connect; do
         [ -f "$root/$f" ] && chmod 0755 "$root/$f"
     done
@@ -60,7 +66,7 @@ build() {
     [ -n "$size" ] || size="$(du -sk --exclude=DEBIAN "$root" | cut -f1)"
 
     mkdir -p "$root/DEBIAN"
-    sed -e "s|@VERSION@|$VERSION|g" \
+    sed -e "s|@VERSION@|$version|g" \
         -e "s|@ARCH@|$arch|g" \
         -e "s|@DEPENDS@|$deps|g" \
         -e "s|@SIZE@|$size|g" \
@@ -90,9 +96,23 @@ add olddeb-base \
     etc/systemd/system/dhcpcd.service \
     etc/systemd/system/olddeb-resolv.service \
     usr/lib/systemd/system/olddeb-firewall.service \
+    usr/lib/olddeb/write-live-motd \
     usr/local/sbin/install-to-disk \
     usr/local/sbin/wifi-connect \
     usr/share/doc/olddeb/README.md
+# fetch lives in olddeb-base so a normal `apt upgrade` delivers it. Both
+# static builds are shipped and usr/bin/fetch selects the matching one.
+BINOUT="$ROOT/.cache/fetch" "$ROOT/scripts/build-fetch.sh"
+put olddeb-base 0755 "$PKG/olddeb-base/fetch" usr/bin/fetch
+put olddeb-base 0755 "$ROOT/.cache/fetch/fetch-amd64" \
+    usr/lib/olddeb/fetch/fetch-amd64
+put olddeb-base 0755 "$ROOT/.cache/fetch/fetch-i386" \
+    usr/lib/olddeb/fetch/fetch-i386
+put olddeb-base 0644 "$PKG/olddeb-fetch/olddeb-logo.txt" etc/fetch/logo.txt
+put olddeb-base 0644 "$PKG/olddeb-fetch/upstream/LICENSE" \
+    usr/share/doc/olddeb-base/fetch/LICENSE
+put olddeb-base 0644 "$PKG/olddeb-fetch/upstream/README.md" \
+    usr/share/doc/olddeb-base/fetch/README.md
 stage_common olddeb-base
 build olddeb-base all \
     "zram-tools, earlyoom, dhcpcd-base, nftables, systemd, ca-certificates, whiptail"
@@ -138,6 +158,12 @@ put olddeb-repo 0644 "$PKG/olddeb-repo/README.md" \
     usr/share/doc/olddeb-repo/README.md
 stage_common olddeb-repo
 build olddeb-repo all "apt, ca-certificates"
+
+# ---- olddeb-fetch (transitional) ------------------------------------------
+# fetch now ships in olddeb-base; this keeps `apt install olddeb-fetch` valid
+# without adding a new package that plain `apt upgrade` would refuse to pull.
+stage_common olddeb-fetch
+build olddeb-fetch all "olddeb-base (>= 12.4.2)" 1 "2.3.0+olddeb2"
 
 echo
 echo "Packages in $OUT"

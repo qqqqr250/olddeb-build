@@ -32,7 +32,10 @@ problems with spaces in paths); the ISO lands in `out/` as
 [v12 release](https://github.com/qqqqr250/olddeb/releases/tag/v12); `v12.1` adds
 the desktop to the live ISOs, `v12.2` rebuilds the raw disk images and rootfs
 tarballs from the same desktop-enabled source, and `v12.3` makes Helium the
-default browser on amd64 and Firefox ESR the default on i386.
+default browser on amd64 and Firefox ESR the default on i386. The 12.4.2
+packages add optional LUKS full-disk encryption to the installer and ship the
+`fetch` terminal tool in `olddeb-base`; `scripts/make-packages.sh` builds them
+for in-place `apt upgrade`.
 
 ## Layout
 
@@ -45,18 +48,21 @@ config/
   package-lists/          installed package set
   preseed/
 packaging/
-  olddeb-base/            installer, low-RAM config, branding (deb)
+  olddeb-base/            installer, low-RAM config, branding, fetch (deb)
   olddeb-desktop/         deshell + X session (deb)
   olddeb-browser/         Helium (amd64) / Firefox ESR (i386) (deb)
+  olddeb-fetch/           vendored fetch source, logo and transitional package
   olddeb-repo/            apt source + olddeb-enable-repo (deb)
 scripts/
   build.sh                ISO build (live-build wrapper)
+  build-fetch.sh          build the static amd64/i386 fetch binaries
   fetch-helium.sh         download/verify the pinned Helium tarball
   make-packages.sh        build the olddeb-*.deb update packages
   make-repo.sh            generate the flat apt repository
   make-disk-image.sh      MBR/ext4 image with GRUB
   make-rootfs.sh          rootfs tarball
   setup-host.sh           host dependencies
+  setup-i386-sysroot.sh   i386 sysroot for the static fetch build
   test-qemu.sh            boot an artifact in QEMU
   probe.sh                package/name validation
 ```

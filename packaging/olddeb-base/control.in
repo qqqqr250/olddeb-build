@@ -3,11 +3,13 @@ Version: @VERSION@
 Architecture: all
 Maintainer: OldDeb <olddeb@users.noreply.github.com>
 Installed-Size: @SIZE@
-Depends: zram-tools, earlyoom, dhcpcd-base, nftables, systemd, ca-certificates, whiptail
+Depends: @DEPENDS@
+Breaks: olddeb-fetch (<< 2.3.0+olddeb2)
+Replaces: olddeb-fetch (<< 2.3.0+olddeb2)
 Section: misc
 Priority: optional
 Homepage: https://github.com/qqqqr250/olddeb
 Description: OldDeb base system helpers
  Installer, Wi-Fi helper, low-RAM tuning (zram, earlyoom, journald), a
- default-deny inbound firewall and branding for OldDeb, a Debian 12 based
- system for old PCs.
+ default-deny inbound firewall, branding, and the fetch terminal tool for
+ OldDeb, a Debian 12 based system for old PCs.

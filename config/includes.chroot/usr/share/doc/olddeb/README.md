@@ -67,10 +67,34 @@ installs GRUB. Everything on the target disk is erased. By default the
 installed system autologins `user` on tty1 and starts the desktop; say no to
 that question to keep the text console. `sudo` always asks for the password.
 
+To encrypt the system, answer yes to the LUKS question. The installer creates a
+small unencrypted `/boot` partition and puts the rest of the system in a LUKS2
+container; GRUB loads the kernel from `/boot` and the initramfs asks for your
+encryption passphrase at every boot. The passphrase is separate from the user
+password. Encryption needs `cryptsetup` and `cryptsetup-initramfs`; the
+installer offers to fetch them if the live medium does not already include
+them, so this step needs network access on older media.
+
 ## Persistence
 
 Create an ext4 partition labelled `persistence` with `/ union` in
 `persistence.conf`. The command line already contains `persistence`.
+
+## Fetch
+
+`fetch` shows an animated 3D OldDeb logo with live system information. It is
+included in `olddeb-base` 12.4.2, so a normal upgrade delivers it:
+
+```sh
+sudo apt update && sudo apt upgrade
+fetch
+```
+
+`olddeb-fetch` is a small transitional package that keeps the old
+`sudo apt install olddeb-fetch` command working; it just installs
+`olddeb-base`. The logo is `/etc/fetch/logo.txt`; put your own ASCII art in
+`~/.config/fetch/logo.txt` to override it. `fetch --help` lists the options
+(`--frames`, `--duration`, `--size`, `--no-info`, ...).
 
 ## Low-RAM machines
 
