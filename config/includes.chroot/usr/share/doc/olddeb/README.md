@@ -20,9 +20,12 @@ startx
 ```
 
 `Super+Space` opens the deshell launcher, right-clicking the desktop opens the
-Openbox menu. Programs found in the launcher include Terminal and, on the live
-medium, "Install OldDeb to disk". Log out by closing deshell, or switch back to
-a text console with Ctrl+Alt+F2.
+Openbox menu. Programs found in the launcher include Terminal, PCManFM and, on
+the live medium, "Install OldDeb to disk". Log out by closing deshell, or switch
+back to a text console with Ctrl+Alt+F2.
+
+The default file manager is **PCManFM**: open it from the launcher or run
+`pcmanfm`. It is a small GTK file manager that stays usable on 256–512 MB.
 
 The default browser is **Helium** on amd64 and **Firefox ESR** on i386. Helium
 has no 32-bit build, so the i386 edition ships Debian's Firefox instead.
