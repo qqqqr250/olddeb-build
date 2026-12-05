@@ -59,9 +59,10 @@ OldDeb components come from the OldDeb apt repository, already configured:
 sudo apt update && sudo apt upgrade
 ```
 
-Some releases add a new package (PCManFM in 12.4.3, for example). When
-`apt upgrade` keeps an `olddeb-*` package back, run `sudo apt full-upgrade`
-once; afterwards `apt upgrade` is enough.
+`apt` installs new packages needed by an upgrade; `apt-get upgrade` does not,
+so use `sudo apt upgrade` (not `apt-get upgrade`) if a release adds a package
+such as PCManFM. If a newly installed application does not appear in the
+launcher, restart the desktop session: deshell scans applications at startup.
 
 ## Install to disk
 
