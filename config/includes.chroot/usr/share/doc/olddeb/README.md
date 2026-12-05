@@ -59,6 +59,10 @@ OldDeb components come from the OldDeb apt repository, already configured:
 sudo apt update && sudo apt upgrade
 ```
 
+Some releases add a new package (PCManFM in 12.4.3, for example). When
+`apt upgrade` keeps an `olddeb-*` package back, run `sudo apt full-upgrade`
+once; afterwards `apt upgrade` is enough.
+
 ## Install to disk
 
 ```sh
