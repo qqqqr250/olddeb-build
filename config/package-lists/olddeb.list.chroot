@@ -145,3 +145,9 @@ gir1.2-wnck-3.0
 gir1.2-pango-1.0
 pcmanfm
 gvfs
+gvfs-backends
+gvfs-fuse
+lxpolkit
+xarchiver
+p7zip-full
+xdg-user-dirs

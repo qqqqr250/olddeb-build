@@ -27,6 +27,35 @@ fi
 # Plain dark root while deshell draws its wallpaper.
 xsetroot -solid '#0b0d10' 2>/dev/null || true
 
+# Create the usual XDG folders (Documents, Downloads, ...) on first start.
+# Idempotent; does not overwrite existing settings unless the folders vanished.
+if command -v xdg-user-dirs-update >/dev/null 2>&1; then
+    xdg-user-dirs-update >/dev/null 2>&1 || true
+fi
+
+# PCManFM's Places sidebar only lists bookmarks, not the XDG folders by
+# themselves. Seed them once, when neither bookmark file exists yet, so later
+# user edits (including deleting entries) are preserved.
+bm="$HOME/.config/gtk-3.0/bookmarks"
+if [ ! -s "$bm" ] && [ ! -s "$HOME/.gtk-bookmarks" ] &&
+   command -v xdg-user-dir >/dev/null 2>&1; then
+    mkdir -p "$HOME/.config/gtk-3.0"
+    : > "$bm"
+    for d in DOCUMENTS DOWNLOAD MUSIC PICTURES VIDEOS; do
+        p=$(xdg-user-dir "$d" 2>/dev/null) || continue
+        [ -n "$p" ] && [ "$p" != "$HOME" ] && [ -d "$p" ] || continue
+        printf 'file://%s %s\n' "$p" "$(basename "$p")" >> "$bm"
+    done
+fi
+
+# PolicyKit agent: PCManFM asks udisks2 for mounts. Removable media is
+# allowed for the active local user, but internal disks need authorisation;
+# without an agent that request fails silently. deshell does not process
+# XDG autostart, so start the agent here.
+if command -v lxpolkit >/dev/null 2>&1; then
+    lxpolkit >/dev/null 2>&1 &
+fi
+
 # Openbox provides the window manager features deshell expects (EWMH,
 # workspaces, task list); deshell itself draws panel, launcher and tray.
 openbox &

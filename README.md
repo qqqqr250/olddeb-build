@@ -32,11 +32,13 @@ problems with spaces in paths); the ISO lands in `out/` as
 [v12 release](https://github.com/qqqqr250/olddeb/releases/tag/v12); `v12.1` adds
 the desktop to the live ISOs, `v12.2` rebuilds the raw disk images and rootfs
 tarballs from the same desktop-enabled source, and `v12.3` makes Helium the
-default browser on amd64 and Firefox ESR the default on i386. The 12.4.4
-packages add GVFS so PCManFM's Trash can works; 12.4.3 added PCManFM as the
-desktop file manager; 12.4.2 added optional LUKS
-full-disk encryption to the installer and the `fetch` tool to `olddeb-base`.
-`scripts/make-packages.sh` builds them for in-place `apt upgrade`.
+default browser on amd64 and Firefox ESR the default on i386. The 12.4.5
+packages complete PCManFM with removable media, network shares, archives,
+a PolicyKit agent and the XDG Places folders; 12.4.4 added GVFS so its Trash
+can works; 12.4.3 added PCManFM as the desktop file manager; 12.4.2 added
+optional LUKS full-disk encryption to the installer and the `fetch` tool to
+`olddeb-base`. `scripts/make-packages.sh` builds them for in-place
+`apt upgrade`.
 
 ## Layout
 

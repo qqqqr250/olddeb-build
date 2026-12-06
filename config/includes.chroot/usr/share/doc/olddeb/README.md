@@ -26,8 +26,21 @@ back to a text console with Ctrl+Alt+F2.
 
 The default file manager is **PCManFM**: open it from the launcher or run
 `pcmanfm`. It is a small GTK file manager that stays usable on 256–512 MB.
-From 12.4.4 the desktop also includes GVFS, so PCManFM's **Trash** can and
-"Move to Trash" work without extra packages.
+From 12.4.5 the desktop also installs the helpers PCManFM needs, so the usual
+file-manager features work without extra packages:
+
+- **Trash**: "Move to Trash" and the Trash view (GVFS).
+- **Removable media**: USB sticks and external disks appear under Places,
+  mount when opened and can be ejected (GVFS + udisks2).
+- **Archives**: right-click an archive for "Extract Here"/"Extract To", or
+  select files and use "Compress"; xarchiver handles zip, tar, 7z and more.
+- **Network shares**: "Go > Network" and "Go > Connect to Server" browse
+  Windows/SMB, SFTP/SSH and NFS shares (gvfs-backends).
+- **Open Terminal Here**: in the Tools menu, using xterm.
+- **Authorisation**: lxpolkit starts with the session, so mounting an
+  internal disk or another privileged action can ask for a password.
+- **Places**: Documents, Downloads, Music, Pictures and Videos are created
+  on first login (xdg-user-dirs) and added to PCManFM's Places list once.
 
 The default browser is **Helium** on amd64 and **Firefox ESR** on i386. Helium
 has no 32-bit build, so the i386 edition ships Debian's Firefox instead.
@@ -65,6 +78,10 @@ sudo apt update && sudo apt upgrade
 so use `sudo apt upgrade` (not `apt-get upgrade`) if a release adds a package
 such as PCManFM. If a newly installed application does not appear in the
 launcher, restart the desktop session: deshell scans applications at startup.
+
+Upgrading a live session runs in RAM: the 12.4.5 file-manager packages need
+about 1 GB there. On an installed system the packages go to disk, so 512 MB
+is still enough; install first if the live upgrade runs out of space.
 
 ## Install to disk
 
