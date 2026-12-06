@@ -26,6 +26,8 @@ back to a text console with Ctrl+Alt+F2.
 
 The default file manager is **PCManFM**: open it from the launcher or run
 `pcmanfm`. It is a small GTK file manager that stays usable on 256–512 MB.
+From 12.4.4 the desktop also includes GVFS, so PCManFM's **Trash** can and
+"Move to Trash" work without extra packages.
 
 The default browser is **Helium** on amd64 and **Firefox ESR** on i386. Helium
 has no 32-bit build, so the i386 edition ships Debian's Firefox instead.
