@@ -404,12 +404,17 @@ class DisplayPage(Page):
         for name in item["modes"]:
             self.mode.append_text(name)
         saved = system.display_state()
-        target = saved.get("MODE") if saved.get("OUTPUT") == item["name"] else ""
-        target = target or item["current"]
+        same = saved.get("OUTPUT") == item["name"]
+        target = (saved.get("MODE") if same else "") or item["current"]
         if target in item["modes"]:
             self.mode.set_active(item["modes"].index(target))
         elif item["modes"]:
             self.mode.set_active(0)
+        rotation = saved.get("ROTATE", "") if same else ""
+        rotations = ["normal", "left", "right", "inverted"]
+        self.rotate.set_active(
+            rotations.index(rotation) if rotation in rotations else 0
+        )
 
     def _apply(self, _button) -> None:
         index = self.output.get_active()
@@ -438,6 +443,7 @@ class DisplayPage(Page):
             set_message(self.status, err or "xrandr failed.", True)
             return
         system.save_display(item["name"], mode, rotate)
+        self.refresh()
         set_message(
             self.status,
             f"{item['name']} set to {mode} ({rotate}). Saved for the next login.",
@@ -448,10 +454,13 @@ class DisplayPage(Page):
         if index < 0 or index >= len(self.outputs):
             return
         item = self.outputs[index]
-        system.run(
+        code, _out, err = system.run(
             ["xrandr", "--output", item["name"], "--auto", "--rotate", "normal"],
             timeout=15,
         )
+        if code != 0:
+            set_message(self.status, err or "xrandr failed.", True)
+            return
         system.clear_display()
         self.refresh()
         set_message(self.status, f"{item['name']} reset to its automatic mode.")
