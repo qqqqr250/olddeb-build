@@ -7,6 +7,7 @@ systemd-sysv
 dbus
 dhcpcd-base
 locales
+locales-all
 console-setup
 keyboard-configuration
 kbd
@@ -134,6 +135,11 @@ desktop-file-utils
 adwaita-icon-theme
 librsvg2-common
 fonts-dejavu-core
+fonts-noto-core
+fonts-noto-ui-core
+fonts-noto-cjk
+fonts-noto-color-emoji
+fonts-noto-mono
 xfonts-base
 libgl1-mesa-dri
 dbus-user-session
@@ -143,6 +149,15 @@ python3-gi-cairo
 gir1.2-gtk-3.0
 gir1.2-wnck-3.0
 gir1.2-pango-1.0
+ibus
+ibus-gtk
+ibus-gtk3
+ibus-m17n
+ibus-libpinyin
+ibus-anthy
+ibus-hangul
+ibus-table
+im-config
 pcmanfm
 gvfs
 gvfs-backends

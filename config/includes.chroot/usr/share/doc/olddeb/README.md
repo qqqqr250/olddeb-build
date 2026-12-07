@@ -47,6 +47,28 @@ has no 32-bit build, so the i386 edition ships Debian's Firefox instead.
 `xdg-open`, `x-www-browser` and `$BROWSER` all point at the right browser.
 Links2 and w3m remain available for low-RAM or text-only use.
 
+## Languages
+
+OldDeb installs every Debian locale (`locales-all`) and Noto fonts for Latin,
+Greek, Cyrillic, Arabic, Hebrew, Armenian, Georgian, Indic, Southeast Asian and
+other scripts, plus Noto CJK and colour emoji. IBus engines for Chinese,
+Japanese, Korean, Indic and many other input methods start with the desktop.
+
+Pick a language and keyboard layout:
+
+```sh
+sudo olddeb-language                 # menu of common languages
+sudo olddeb-language de_DE.UTF-8 de  # or set both directly
+olddeb-language --list               # every locale and XKB layout
+olddeb-language --current
+```
+
+The installer asks for the language and keyboard too. Log out and log in again
+(or reboot) after changing the locale; the keyboard layout applies immediately
+inside a running X session. PCManFM, Openbox and the other GTK applications use
+the translation shipped with their packages. Use `ibus-setup` to choose input
+engines; Helium's own interface remains English.
+
 ## Network
 
 ```sh
@@ -79,9 +101,10 @@ so use `sudo apt upgrade` (not `apt-get upgrade`) if a release adds a package
 such as PCManFM. If a newly installed application does not appear in the
 launcher, restart the desktop session: deshell scans applications at startup.
 
-Upgrading a live session runs in RAM: the 12.4.5 file-manager packages need
-about 1 GB there. On an installed system the packages go to disk, so 512 MB
-is still enough; install first if the live upgrade runs out of space.
+Upgrading a live session runs in RAM: the 12.4.6 language packages install
+about 750 MB, so give the live session about 2 GB. On an installed system the
+packages go to disk, so 512 MB is still enough; install first if the live
+upgrade runs out of space.
 
 ## Install to disk
 
@@ -89,8 +112,8 @@ is still enough; install first if the live upgrade runs out of space.
 sudo install-to-disk
 ```
 
-The installer asks for the target disk, hostname, user and password, and
-installs GRUB. Everything on the target disk is erased. By default the
+The installer asks for the target disk, hostname, user and password, language,
+keyboard layout, and installs GRUB. Everything on the target disk is erased. By default the
 installed system autologins `user` on tty1 and starts the desktop; say no to
 that question to keep the text console. `sudo` always asks for the password.
 

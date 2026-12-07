@@ -117,6 +117,105 @@ else
     AUTOLOGIN=0
 fi
 
+# --- language and keyboard ---
+LOCALE_CHOICE="$(whiptail --title "$TITLE" --menu \
+    "System language for the installed system.\n\nYou can change it later with: sudo olddeb-language" \
+    24 78 16 \
+    "en_US.UTF-8" "English (United States)" \
+    "en_GB.UTF-8" "English (United Kingdom)" \
+    "de_DE.UTF-8" "German" \
+    "fr_FR.UTF-8" "French" \
+    "es_ES.UTF-8" "Spanish" \
+    "it_IT.UTF-8" "Italian" \
+    "pt_BR.UTF-8" "Portuguese (Brazil)" \
+    "pt_PT.UTF-8" "Portuguese (Portugal)" \
+    "nl_NL.UTF-8" "Dutch" \
+    "pl_PL.UTF-8" "Polish" \
+    "cs_CZ.UTF-8" "Czech" \
+    "ru_RU.UTF-8" "Russian" \
+    "uk_UA.UTF-8" "Ukrainian" \
+    "tr_TR.UTF-8" "Turkish" \
+    "ar_SA.UTF-8" "Arabic" \
+    "fa_IR.UTF-8" "Persian" \
+    "he_IL.UTF-8" "Hebrew" \
+    "hi_IN.UTF-8" "Hindi" \
+    "zh_CN.UTF-8" "Chinese (Simplified)" \
+    "zh_TW.UTF-8" "Chinese (Traditional)" \
+    "ja_JP.UTF-8" "Japanese" \
+    "ko_KR.UTF-8" "Korean" \
+    "th_TH.UTF-8" "Thai" \
+    "vi_VN.UTF-8" "Vietnamese" \
+    "el_GR.UTF-8" "Greek" \
+    "C.UTF-8" "English (minimal C locale)" \
+    "__other__" "Other (type a locale)" \
+    3>&1 1>&2 2>&3)" || exit 0
+if [ "$LOCALE_CHOICE" = "__other__" ]; then
+    LOCALE="$(whiptail --title "$TITLE" --inputbox \
+        "Locale name, for example sw_KE.UTF-8 or sr_RS@latin.UTF-8:" \
+        10 66 "en_US.UTF-8" 3>&1 1>&2 2>&3)" || exit 0
+else
+    LOCALE="$LOCALE_CHOICE"
+fi
+LOCALE="${LOCALE// /}"
+case "$LOCALE" in
+    *.*) ;;
+    *)   LOCALE="$LOCALE.UTF-8" ;;
+esac
+case "$LOCALE" in
+    ''|*[!A-Za-z0-9_.@-]*) die "Invalid locale name: $LOCALE" ;;
+esac
+
+case "$LOCALE" in
+    en_GB*) LAYOUT_DEFAULT=gb ;;
+    en_IE*) LAYOUT_DEFAULT=ie ;;
+    de_CH*) LAYOUT_DEFAULT=ch ;;
+    de*)    LAYOUT_DEFAULT=de ;;
+    fr_CA*) LAYOUT_DEFAULT=ca ;;
+    fr_CH*) LAYOUT_DEFAULT=ch ;;
+    fr*)    LAYOUT_DEFAULT=fr ;;
+    es*)    LAYOUT_DEFAULT=es ;;
+    it_CH*) LAYOUT_DEFAULT=ch ;;
+    it*)    LAYOUT_DEFAULT=it ;;
+    pt_BR*) LAYOUT_DEFAULT=br ;;
+    pt*)    LAYOUT_DEFAULT=pt ;;
+    nl_BE*) LAYOUT_DEFAULT=be ;;
+    nl*)    LAYOUT_DEFAULT=nl ;;
+    pl*)    LAYOUT_DEFAULT=pl ;;
+    cs*)    LAYOUT_DEFAULT=cz ;;
+    sk*)    LAYOUT_DEFAULT=sk ;;
+    hu*)    LAYOUT_DEFAULT=hu ;;
+    ro*)    LAYOUT_DEFAULT=ro ;;
+    bg*)    LAYOUT_DEFAULT=bg ;;
+    el*)    LAYOUT_DEFAULT=gr ;;
+    ru*)    LAYOUT_DEFAULT=ru ;;
+    uk*)    LAYOUT_DEFAULT=ua ;;
+    sr*)    LAYOUT_DEFAULT=rs ;;
+    hr*)    LAYOUT_DEFAULT=hr ;;
+    tr*)    LAYOUT_DEFAULT=tr ;;
+    ar*)    LAYOUT_DEFAULT=ara ;;
+    fa*)    LAYOUT_DEFAULT=ir ;;
+    he*)    LAYOUT_DEFAULT=il ;;
+    ja*)    LAYOUT_DEFAULT=jp ;;
+    ko*)    LAYOUT_DEFAULT=kr ;;
+    zh_TW*|zh_HK*) LAYOUT_DEFAULT=tw ;;
+    zh*)    LAYOUT_DEFAULT=cn ;;
+    th*)    LAYOUT_DEFAULT=th ;;
+    vi*)    LAYOUT_DEFAULT=vn ;;
+    hi*|bn*|gu*|kn*|ml*|mr*|or*|pa*|ta*|te*) LAYOUT_DEFAULT=in ;;
+    sv*)    LAYOUT_DEFAULT=se ;;
+    nb*|nn*|no*) LAYOUT_DEFAULT=no ;;
+    da*)    LAYOUT_DEFAULT=dk ;;
+    fi*)    LAYOUT_DEFAULT=fi ;;
+    *)      LAYOUT_DEFAULT=us ;;
+esac
+LAYOUT="$(whiptail --title "$TITLE" --inputbox \
+    "Keyboard layout (XKB name).\n\nExamples: us, gb, de, fr, es, br, pt, ru, ara, il, jp, kr, cn, tw, in" \
+    14 70 "$LAYOUT_DEFAULT" 3>&1 1>&2 2>&3)" || exit 0
+LAYOUT="${LAYOUT// /}"
+case "$LAYOUT" in
+    ''|*[!A-Za-z0-9_-]*) die "Invalid keyboard layout: $LAYOUT" ;;
+esac
+
 if whiptail --title "$TITLE" --yesno "Enable the SSH server on boot?" 10 60; then
     ENABLE_SSH=1
 else
@@ -286,6 +385,19 @@ EOF
 
 rm -f "$MNT/etc/machine-id"
 touch "$MNT/etc/machine-id"
+
+# Language and keyboard chosen above. The live system may have a different
+# setting, so write these into the target after the rsync copy.
+cat > "$MNT/etc/default/locale" <<EOF
+LANG=$LOCALE
+EOF
+cat > "$MNT/etc/default/keyboard" <<EOF
+XKBMODEL="pc105"
+XKBLAYOUT="$LAYOUT"
+XKBVARIANT=""
+XKBOPTIONS=""
+BACKSPACE="guess"
+EOF
 
 # Installed systems use password-based sudo, not the live passwordless rule.
 rm -f "$MNT/etc/sudoers.d/olddeb-live"

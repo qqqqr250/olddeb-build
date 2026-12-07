@@ -8,7 +8,7 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-VERSION="${1:-${VERSION:-12.4.5}}"
+VERSION="${1:-${VERSION:-12.4.6}}"
 OUT="${OUT:-$ROOT/repo}"
 INCLUDES="$ROOT/config/includes.chroot"
 PKG="$ROOT/packaging"
@@ -59,6 +59,7 @@ build() {
              usr/lib/olddeb/fetch/fetch-i386 \
              usr/lib/olddeb/install-helium etc/X11/xinit/xinitrc \
              usr/lib/olddeb/write-live-motd \
+             usr/bin/olddeb-language \
              usr/local/sbin/install-to-disk usr/local/sbin/wifi-connect; do
         [ -f "$root/$f" ] && chmod 0755 "$root/$f"
     done
@@ -97,6 +98,7 @@ add olddeb-base \
     etc/systemd/system/olddeb-resolv.service \
     usr/lib/systemd/system/olddeb-firewall.service \
     usr/lib/olddeb/write-live-motd \
+    usr/bin/olddeb-language \
     usr/local/sbin/install-to-disk \
     usr/local/sbin/wifi-connect \
     usr/share/doc/olddeb/README.md
@@ -115,7 +117,7 @@ put olddeb-base 0644 "$PKG/olddeb-fetch/upstream/README.md" \
     usr/share/doc/olddeb-base/fetch/README.md
 stage_common olddeb-base
 build olddeb-base all \
-    "zram-tools, earlyoom, dhcpcd-base, nftables, systemd, ca-certificates, whiptail"
+    "zram-tools, earlyoom, dhcpcd-base, nftables, systemd, ca-certificates, whiptail, locales-all"
 
 # ---- olddeb-desktop -------------------------------------------------------
 add olddeb-desktop \
@@ -132,7 +134,7 @@ stage_common olddeb-desktop
 put olddeb-desktop 0644 "$INCLUDES/etc/X11/xinit/xinitrc" \
     usr/share/olddeb/xinitrc
 build olddeb-desktop all \
-    "xserver-xorg, xserver-xorg-legacy, xinit, x11-xserver-utils, x11-utils, xterm, openbox, menu, desktop-file-utils, adwaita-icon-theme, librsvg2-common, fonts-dejavu-core, xfonts-base, libgl1-mesa-dri, dbus-user-session, python3-gi, python3-cairo, python3-gi-cairo, gir1.2-gtk-3.0, gir1.2-wnck-3.0, gir1.2-pango-1.0, xdg-utils, pcmanfm, gvfs, gvfs-backends, gvfs-fuse, lxpolkit, xarchiver, p7zip-full, xdg-user-dirs"
+    "xserver-xorg, xserver-xorg-legacy, xinit, x11-xserver-utils, x11-utils, xterm, openbox, menu, desktop-file-utils, adwaita-icon-theme, librsvg2-common, fonts-dejavu-core, fonts-noto-core, fonts-noto-ui-core, fonts-noto-cjk, fonts-noto-color-emoji, fonts-noto-mono, xfonts-base, libgl1-mesa-dri, dbus-user-session, python3-gi, python3-cairo, python3-gi-cairo, gir1.2-gtk-3.0, gir1.2-wnck-3.0, gir1.2-pango-1.0, locales-all, ibus, ibus-gtk, ibus-gtk3, ibus-m17n, ibus-libpinyin, ibus-anthy, ibus-hangul, ibus-table, im-config, xdg-utils, pcmanfm, gvfs, gvfs-backends, gvfs-fuse, lxpolkit, xarchiver, p7zip-full, xdg-user-dirs"
 
 # ---- olddeb-browser (amd64: Helium, i386: Firefox ESR) --------------------
 add olddeb-browser usr/bin/helium

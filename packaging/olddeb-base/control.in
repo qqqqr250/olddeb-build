@@ -11,5 +11,6 @@ Priority: optional
 Homepage: https://github.com/qqqqr250/olddeb
 Description: OldDeb base system helpers
  Installer, Wi-Fi helper, low-RAM tuning (zram, earlyoom, journald), a
- default-deny inbound firewall, branding, and the fetch terminal tool for
- OldDeb, a Debian 12 based system for old PCs.
+ default-deny inbound firewall, branding, all Debian locales, the
+ olddeb-language selection tool, and the fetch terminal tool for OldDeb, a
+ Debian 12 based system for old PCs.

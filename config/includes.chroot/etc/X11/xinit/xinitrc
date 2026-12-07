@@ -27,6 +27,28 @@ fi
 # Plain dark root while deshell draws its wallpaper.
 xsetroot -solid '#0b0d10' 2>/dev/null || true
 
+# Xorg does not read /etc/default/keyboard by itself. Apply the configured
+# layout (olddeb-language, the installer, or manual editing) to this session.
+if [ -r /etc/default/keyboard ]; then
+    # shellcheck disable=SC1091
+    . /etc/default/keyboard
+    if command -v setxkbmap >/dev/null 2>&1; then
+        set -- -layout "${XKBLAYOUT:-us}"
+        [ -n "${XKBVARIANT:-}" ] && set -- "$@" -variant "$XKBVARIANT"
+        [ -n "${XKBOPTIONS:-}" ] && set -- "$@" -option "$XKBOPTIONS"
+        setxkbmap "$@" >/dev/null 2>&1 || true
+    fi
+fi
+
+# Likewise, a session started from a shell that predates a language change
+# would keep the old locale. Load the configured one and export it.
+if [ -r /etc/default/locale ]; then
+    set -a
+    # shellcheck disable=SC1091
+    . /etc/default/locale
+    set +a
+fi
+
 # Create the usual XDG folders (Documents, Downloads, ...) on first start.
 # Idempotent; does not overwrite existing settings unless the folders vanished.
 if command -v xdg-user-dirs-update >/dev/null 2>&1; then
@@ -54,6 +76,16 @@ fi
 # XDG autostart, so start the agent here.
 if command -v lxpolkit >/dev/null 2>&1; then
     lxpolkit >/dev/null 2>&1 &
+fi
+
+# Input methods. IBus is installed with the language support: start its daemon
+# for the session and point GTK2/GTK3, Qt and XIM clients at it. Without this
+# the CJK/Indic engines would be installed but could not type into PCManFM.
+if command -v ibus-daemon >/dev/null 2>&1; then
+    export GTK_IM_MODULE=ibus
+    export QT_IM_MODULE=ibus
+    export XMODIFIERS=@im=ibus
+    ibus-daemon -drx >/dev/null 2>&1 &
 fi
 
 # Openbox provides the window manager features deshell expects (EWMH,

@@ -1,0 +1,324 @@
+#!/bin/bash
+# olddeb-language - choose the system language (locale) and keyboard layout.
+#
+# The language packages install every compiled Debian locale and Noto fonts
+# for all common scripts; IBus engines are provided for Chinese, Japanese,
+# Korean, Indic and other input methods.  This helper writes the same files
+# Debian's own tools use, so the choice survives reboots and upgrades.
+set -euo pipefail
+
+export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+
+TITLE="OldDeb language"
+LOCALE_FILE=/etc/default/locale
+KEYBOARD_FILE=/etc/default/keyboard
+
+if [ "$(id -u)" -ne 0 ]; then
+    case "${1:-}" in
+        -h|--help|help|-l|--list|list|-c|--current|current) ;;
+        *) exec sudo -- "$0" "$@" ;;
+    esac
+fi
+
+die() {
+    printf 'olddeb-language: %s\n' "$*" >&2
+    exit 1
+}
+
+get_current_locale() {
+    local l
+    l=$(sed -n 's/^LANG="\{0,1\}\([^"]*\)"\{0,1\}$/\1/p' "$LOCALE_FILE" 2>/dev/null | tail -n1)
+    [ -n "$l" ] || l="${LANG:-en_US.UTF-8}"
+    printf '%s\n' "$l"
+}
+
+get_current_layout() {
+    local l
+    l=$(sed -n 's/^XKBLAYOUT="\{0,1\}\([^"]*\)"\{0,1\}$/\1/p' "$KEYBOARD_FILE" 2>/dev/null | tail -n1)
+    [ -n "$l" ] || l=us
+    printf '%s\n' "$l"
+}
+
+list_locales() {
+    locale -a 2>/dev/null |
+        awk 'tolower($0) ~ /\.utf-?8$/ && $0 != "C.utf8" && $0 != "POSIX"' |
+        sort -u
+}
+
+list_layouts() {
+    local out=""
+    if command -v localectl >/dev/null 2>&1; then
+        out=$(localectl list-x11-keymap-layouts 2>/dev/null || true)
+    fi
+    if [ -n "$out" ]; then
+        printf '%s\n' "$out" | sort -u
+    else
+        find /usr/share/X11/xkb/symbols -maxdepth 1 -type f -printf '%f\n' |
+            sort -u
+    fi
+}
+
+# Accept de_DE, de_DE.utf8 or de_DE.UTF-8 and store the conventional form.
+normalize_locale() {
+    local l=${1// /}
+    case "$l" in
+        '' ) die "empty locale";;
+        C|POSIX|C.UTF-8|C.utf8|c.utf8) printf 'C.UTF-8\n';;
+        *.*) printf '%s.UTF-8\n' "${l%.*}";;
+        *)   printf '%s.UTF-8\n' "$l";;
+    esac
+}
+
+locale_exists() {
+    local probe
+    [ "$1" = "C.UTF-8" ] && return 0
+    probe=$(printf '%s' "$1" | tr '[:upper:]' '[:lower:]' |
+        sed 's/\.utf-8$/.utf8/')
+    locale -a 2>/dev/null | tr '[:upper:]' '[:lower:]' |
+        sed 's/\.utf-8$/.utf8/' | grep -Fxq "$probe"
+}
+
+layout_exists() {
+    local layout=$1
+    if command -v localectl >/dev/null 2>&1 &&
+       localectl list-x11-keymap-layouts 2>/dev/null | grep -Fxq "$layout"; then
+        return 0
+    fi
+    [ -f "/usr/share/X11/xkb/symbols/$layout" ]
+}
+
+# A sensible starting layout for the selected language.  The user can always
+# override it, but most people want their country's usual keyboard.
+guess_layout() {
+    local loc=$1 lang country
+    lang=${loc%%_*}
+    country=${loc#*_}
+    country=${country%%.*}
+    country=${country%%@*}
+    case "$lang" in
+        en)
+            case "$country" in
+                GB) echo gb;; IE) echo ie;; IN) echo in;; ZA) echo za;;
+                *) echo us;;
+            esac;;
+        de) case "$country" in CH) echo ch;; *) echo de;; esac;;
+        fr) case "$country" in CA) echo ca;; CH) echo ch;; BE) echo be;;
+                       *) echo fr;; esac;;
+        it) case "$country" in CH) echo ch;; *) echo it;; esac;;
+        nl) case "$country" in BE) echo be;; *) echo nl;; esac;;
+        pt) case "$country" in BR) echo br;; *) echo pt;; esac;;
+        es) echo es;;
+        pl) echo pl;;
+        cs) echo cz;;
+        sk) echo sk;;
+        hu) echo hu;;
+        ro) echo ro;;
+        bg) echo bg;;
+        el) echo gr;;
+        ru) echo ru;;
+        uk) echo ua;;
+        be) echo by;;
+        sr) echo rs;;
+        hr) echo hr;;
+        bs) echo ba;;
+        sl) echo si;;
+        tr) echo tr;;
+        az) echo az;;
+        kk) echo kz;;
+        ar) echo ara;;
+        fa) echo ir;;
+        ur) echo ara;;
+        he) echo il;;
+        ja) echo jp;;
+        ko) echo kr;;
+        zh)
+            case "$country" in
+                TW|HK|MO) echo tw;;
+                *) echo cn;;
+            esac;;
+        th) echo th;;
+        vi) echo vn;;
+        hi|bn|gu|kn|ml|mr|or|pa|ta|te) echo in;;
+        sv) echo se;;
+        no|nb|nn) echo no;;
+        da) echo dk;;
+        fi) echo fi;;
+        is) echo is;;
+        et) echo ee;;
+        lv) echo lv;;
+        lt) echo lt;;
+        *) echo us;;
+    esac
+}
+
+apply_settings() {
+    local loc=$1 layout=$2 variant=${3:-}
+    local model options
+    model=$(sed -n 's/^XKBMODEL="\{0,1\}\([^"]*\)"\{0,1\}$/\1/p' \
+        "$KEYBOARD_FILE" 2>/dev/null | tail -n1)
+    options=$(sed -n 's/^XKBOPTIONS="\{0,1\}\([^"]*\)"\{0,1\}$/\1/p' \
+        "$KEYBOARD_FILE" 2>/dev/null | tail -n1)
+    [ -n "$model" ] || model=pc105
+
+    cat > "$LOCALE_FILE" <<EOF
+LANG=$loc
+EOF
+
+    cat > "$KEYBOARD_FILE" <<EOF
+XKBMODEL="$model"
+XKBLAYOUT="$layout"
+XKBVARIANT="$variant"
+XKBOPTIONS="$options"
+BACKSPACE="guess"
+EOF
+
+    # Console font/keymap for the next login, and the keyboard immediately
+    # when this runs inside a graphical session.
+    if command -v setupcon >/dev/null 2>&1; then
+        setupcon --force >/dev/null 2>&1 || true
+    fi
+    if [ -n "${DISPLAY:-}" ] && command -v setxkbmap >/dev/null 2>&1; then
+        if [ -n "$variant" ]; then
+            setxkbmap -layout "$layout" -variant "$variant" \
+                >/dev/null 2>&1 || true
+        else
+            setxkbmap -layout "$layout" >/dev/null 2>&1 || true
+        fi
+    fi
+}
+
+usage() {
+    cat <<'EOF'
+Usage: olddeb-language [LOCALE [LAYOUT [VARIANT]]]
+       olddeb-language --list
+       olddeb-language --current
+
+Without arguments, choose from a menu of common languages (other locales can
+be typed).  With arguments, set them directly, for example:
+
+  sudo olddeb-language de_DE.UTF-8 de
+  sudo olddeb-language fr_FR.UTF-8 fr
+  sudo olddeb-language zh_CN.UTF-8 cn
+  sudo olddeb-language ru_RU.UTF-8 ru
+  sudo olddeb-language en_US.UTF-8 us intl
+
+The locale packages contain every Debian locale, so any name from
+`olddeb-language --list` works.  Layouts are XKB names; `--list` shows the
+available ones.  Log out and log in again (or reboot) to apply the locale to
+the desktop and console.
+EOF
+}
+
+interactive() {
+    local loc layout variant choice
+    local cur_loc cur_layout
+    cur_loc=$(get_current_locale)
+    cur_layout=$(get_current_layout)
+
+    choice=$(whiptail --title "$TITLE" --default-item "$cur_loc" --menu \
+        "Choose the system language.\n\nCurrent locale: $cur_loc\nCurrent keyboard: $cur_layout" \
+        24 78 16 \
+        "en_US.UTF-8" "English (United States)" \
+        "en_GB.UTF-8" "English (United Kingdom)" \
+        "de_DE.UTF-8" "German" \
+        "fr_FR.UTF-8" "French" \
+        "es_ES.UTF-8" "Spanish" \
+        "it_IT.UTF-8" "Italian" \
+        "pt_BR.UTF-8" "Portuguese (Brazil)" \
+        "pt_PT.UTF-8" "Portuguese (Portugal)" \
+        "nl_NL.UTF-8" "Dutch" \
+        "pl_PL.UTF-8" "Polish" \
+        "cs_CZ.UTF-8" "Czech" \
+        "ru_RU.UTF-8" "Russian" \
+        "uk_UA.UTF-8" "Ukrainian" \
+        "tr_TR.UTF-8" "Turkish" \
+        "ar_SA.UTF-8" "Arabic" \
+        "fa_IR.UTF-8" "Persian" \
+        "he_IL.UTF-8" "Hebrew" \
+        "hi_IN.UTF-8" "Hindi" \
+        "zh_CN.UTF-8" "Chinese (Simplified)" \
+        "zh_TW.UTF-8" "Chinese (Traditional)" \
+        "ja_JP.UTF-8" "Japanese" \
+        "ko_KR.UTF-8" "Korean" \
+        "th_TH.UTF-8" "Thai" \
+        "vi_VN.UTF-8" "Vietnamese" \
+        "el_GR.UTF-8" "Greek" \
+        "sv_SE.UTF-8" "Swedish" \
+        "C.UTF-8" "English (minimal C locale)" \
+        "__other__" "Other (type a locale)" \
+        3>&1 1>&2 2>&3) || exit 0
+
+    if [ "$choice" = "__other__" ]; then
+        loc=$(whiptail --title "$TITLE" --inputbox \
+            "Locale name (for example de_DE.UTF-8, sr_RS@latin.UTF-8,\nsw_KE.UTF-8 or zh_CN.UTF-8):" \
+            12 78 "$cur_loc" 3>&1 1>&2 2>&3) || exit 0
+    else
+        loc=$choice
+    fi
+    loc=$(normalize_locale "$loc")
+    locale_exists "$loc" ||
+        die "locale $loc is not installed; see olddeb-language --list"
+
+    layout=$(whiptail --title "$TITLE" --inputbox \
+        "Keyboard layout (XKB name).\n\nExamples: us, gb, de, fr, es, br, pt, ru, ara, il, jp, kr, cn, tw, in\n\nA matching layout was suggested for this language." \
+        16 78 "$(guess_layout "$loc")" 3>&1 1>&2 2>&3) || exit 0
+    layout=${layout// /}
+    layout_exists "$layout" ||
+        die "keyboard layout $layout not found; see olddeb-language --list"
+
+    variant=$(whiptail --title "$TITLE" --inputbox \
+        "Keyboard variant (optional; leave empty for none).\n\nExample: intl for us, nodeadkeys for de." \
+        12 78 "" 3>&1 1>&2 2>&3) || exit 0
+    variant=${variant// /}
+
+    apply_settings "$loc" "$layout" "$variant"
+
+    whiptail --title "$TITLE" --msgbox \
+        "Language: $loc\nKeyboard: $layout${variant:+ ($variant)}\n\nThe current terminal keeps its old language. Log out and log in again, or reboot, so the desktop and console use the new locale.\n\nIBus input methods start with the graphical session; choose engines in IBus Preferences." \
+        14 78 || true
+}
+
+case "${1:-}" in
+    -h|--help|help)
+        usage
+        exit 0
+        ;;
+    -l|--list|list)
+        printf 'Locales:\n'
+        list_locales
+        printf '\nKeyboard layouts:\n'
+        list_layouts | tr '\n' ' '
+        printf '\n'
+        exit 0
+        ;;
+    -c|--current|current)
+        printf 'locale: %s\nkeyboard: %s\n' \
+            "$(get_current_locale)" "$(get_current_layout)"
+        exit 0
+        ;;
+    '')
+        interactive
+        exit $?
+        ;;
+esac
+
+loc=$(normalize_locale "$1")
+locale_exists "$loc" ||
+    die "locale $loc is not installed; see olddeb-language --list"
+layout=${2:-$(guess_layout "$loc")}
+layout_exists "$layout" ||
+    die "keyboard layout $layout not found; see olddeb-language --list"
+variant=${3:-}
+apply_settings "$loc" "$layout" "$variant"
+
+cat <<EOF
+Language: $loc
+Keyboard: $layout${variant:+ ($variant)}
+
+The current terminal keeps its old language. Log out and log in again (or
+reboot) so the desktop and console use the new locale. The keyboard layout is
+applied immediately inside a running X session.
+
+IBus input methods start with the graphical session. Add or switch engines in
+IBus Preferences (ibus-setup).
+EOF
