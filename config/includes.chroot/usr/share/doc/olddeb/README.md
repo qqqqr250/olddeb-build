@@ -102,7 +102,7 @@ such as PCManFM. If a newly installed application does not appear in the
 launcher, restart the desktop session: deshell scans applications at startup.
 
 Upgrading a live session runs in RAM: the 12.4.6 language packages install
-about 750 MB, so give the live session about 2 GB. On an installed system the
+about 750 MB, so give the live session about 2.5 GB. On an installed system the
 packages go to disk, so 512 MB is still enough; install first if the live
 upgrade runs out of space.
 
