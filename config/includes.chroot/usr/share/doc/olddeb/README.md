@@ -69,6 +69,25 @@ inside a running X session. PCManFM, Openbox and the other GTK applications use
 the translation shipped with their packages. Use `ibus-setup` to choose input
 engines; Helium's own interface remains English.
 
+## Settings
+
+Start **Settings** from the launcher, or run `olddeb-settings` in a graphical
+session. It has pages for:
+
+- **Language** — every installed locale and XKB layout; same files as
+  `olddeb-language`.
+- **Appearance** — wallpaper, accent colour, panel position, height and font
+  size. Saved to `~/.config/deshell/config.toml`; log out and back in to apply.
+- **Display** — resolution and rotation for a connected screen, saved to
+  `~/.config/olddeb/display.conf` and reapplied by the X session.
+- **Network** — interface status, Wi-Fi scan and WPA/WPA2 or open connection.
+  Passwords are passed to `wifi-connect` on stdin, not on the command line.
+- **Date & Time** — time zone and automatic network time.
+- **About** — OldDeb, Debian, kernel, CPU, memory, disk and project links.
+
+System changes ask for authentication through PolicyKit (the lxpolkit agent).
+A single page can be opened directly, for example `olddeb-settings display`.
+
 ## Network
 
 ```sh

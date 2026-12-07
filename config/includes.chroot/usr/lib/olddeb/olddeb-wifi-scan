@@ -1,0 +1,15 @@
+#!/bin/bash
+# Scan for Wi-Fi networks. Run through pkexec from olddeb-settings.
+set -euo pipefail
+
+export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+
+iface=$(iw dev 2>/dev/null | awk '/Interface/{print $2; exit}')
+if [ -z "$iface" ]; then
+    echo "No wireless interface found." >&2
+    exit 1
+fi
+
+rfkill unblock wifi 2>/dev/null || true
+ip link set "$iface" up 2>/dev/null || true
+iw dev "$iface" scan

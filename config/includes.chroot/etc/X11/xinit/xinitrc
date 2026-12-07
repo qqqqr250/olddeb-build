@@ -49,6 +49,20 @@ if [ -r /etc/default/locale ]; then
     set +a
 fi
 
+# A display resolution chosen in Settings is saved per user and reapplied here.
+if [ -r "$HOME/.config/olddeb/display.conf" ]; then
+    OUTPUT=""
+    MODE=""
+    ROTATE="normal"
+    # shellcheck disable=SC1091
+    . "$HOME/.config/olddeb/display.conf"
+    if [ -n "$OUTPUT" ] && [ -n "$MODE" ] &&
+       command -v xrandr >/dev/null 2>&1; then
+        xrandr --output "$OUTPUT" --mode "$MODE" --rotate "$ROTATE" \
+            >/dev/null 2>&1 || true
+    fi
+fi
+
 # Create the usual XDG folders (Documents, Downloads, ...) on first start.
 # Idempotent; does not overwrite existing settings unless the folders vanished.
 if command -v xdg-user-dirs-update >/dev/null 2>&1; then

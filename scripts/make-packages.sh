@@ -8,7 +8,7 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-VERSION="${1:-${VERSION:-12.4.6}}"
+VERSION="${1:-${VERSION:-12.4.7}}"
 OUT="${OUT:-$ROOT/repo}"
 INCLUDES="$ROOT/config/includes.chroot"
 PKG="$ROOT/packaging"
@@ -59,7 +59,9 @@ build() {
              usr/lib/olddeb/fetch/fetch-i386 \
              usr/lib/olddeb/install-helium etc/X11/xinit/xinitrc \
              usr/lib/olddeb/write-live-motd \
-             usr/bin/olddeb-language \
+             usr/bin/olddeb-language usr/bin/olddeb-settings \
+             usr/lib/olddeb/olddeb-wifi-scan \
+             usr/lib/olddeb/olddeb-wifi-connect-ui \
              usr/local/sbin/install-to-disk usr/local/sbin/wifi-connect; do
         [ -f "$root/$f" ] && chmod 0755 "$root/$f"
     done
@@ -124,8 +126,14 @@ add olddeb-desktop \
     etc/profile.d/olddeb-desktop-autostart.sh \
     usr/bin/deshell \
     usr/lib/deshell \
+    usr/bin/olddeb-settings \
+    usr/lib/olddeb/olddeb_settings \
+    usr/lib/olddeb/olddeb-wifi-scan \
+    usr/lib/olddeb/olddeb-wifi-connect-ui \
     usr/share/applications/deshell.desktop \
     usr/share/applications/olddeb-terminal.desktop \
+    usr/share/applications/olddeb-settings.desktop \
+    usr/share/icons/hicolor/scalable/apps/olddeb-settings.svg \
     usr/share/doc/deshell
 stage_common olddeb-desktop
 # /etc/X11/xinit/xinitrc belongs to xinit; ship ours aside and install it in
@@ -134,7 +142,7 @@ stage_common olddeb-desktop
 put olddeb-desktop 0644 "$INCLUDES/etc/X11/xinit/xinitrc" \
     usr/share/olddeb/xinitrc
 build olddeb-desktop all \
-    "xserver-xorg, xserver-xorg-legacy, xinit, x11-xserver-utils, x11-utils, xterm, openbox, menu, desktop-file-utils, adwaita-icon-theme, librsvg2-common, fonts-dejavu-core, fonts-noto-core, fonts-noto-ui-core, fonts-noto-cjk, fonts-noto-color-emoji, fonts-noto-mono, xfonts-base, libgl1-mesa-dri, dbus-user-session, python3-gi, python3-cairo, python3-gi-cairo, gir1.2-gtk-3.0, gir1.2-wnck-3.0, gir1.2-pango-1.0, locales-all, ibus, ibus-gtk, ibus-gtk3, ibus-m17n, ibus-libpinyin, ibus-anthy, ibus-hangul, ibus-table, im-config, xdg-utils, pcmanfm, gvfs, gvfs-backends, gvfs-fuse, lxpolkit, xarchiver, p7zip-full, xdg-user-dirs"
+    "xserver-xorg, xserver-xorg-legacy, xinit, x11-xserver-utils, x11-utils, xterm, openbox, menu, desktop-file-utils, adwaita-icon-theme, librsvg2-common, fonts-dejavu-core, fonts-noto-core, fonts-noto-ui-core, fonts-noto-cjk, fonts-noto-color-emoji, fonts-noto-mono, xfonts-base, libgl1-mesa-dri, dbus-user-session, python3-gi, python3-cairo, python3-gi-cairo, gir1.2-gtk-3.0, gir1.2-wnck-3.0, gir1.2-pango-1.0, locales-all, ibus, ibus-gtk, ibus-gtk3, ibus-m17n, ibus-libpinyin, ibus-anthy, ibus-hangul, ibus-table, im-config, xdg-utils, pcmanfm, gvfs, gvfs-backends, gvfs-fuse, lxpolkit, policykit-1, xarchiver, p7zip-full, xdg-user-dirs, systemd-timesyncd"
 
 # ---- olddeb-browser (amd64: Helium, i386: Firefox ESR) --------------------
 add olddeb-browser usr/bin/helium

@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Settings
+GenericName=System Settings
+Comment=Language, appearance, display, network and time
+Exec=olddeb-settings
+Icon=olddeb-settings
+Terminal=false
+Categories=Settings;System;
+Keywords=control;center;preferences;language;keyboard;display;wifi;time;about;

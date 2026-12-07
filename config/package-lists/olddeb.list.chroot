@@ -4,6 +4,7 @@
 
 # --- base ---
 systemd-sysv
+systemd-timesyncd
 dbus
 dhcpcd-base
 locales

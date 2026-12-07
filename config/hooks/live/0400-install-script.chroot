@@ -2,6 +2,9 @@
 set -e
 
 chmod 0755 /usr/bin/olddeb-language
+chmod 0755 /usr/bin/olddeb-settings
+chmod 0755 /usr/lib/olddeb/olddeb-wifi-scan \
+    /usr/lib/olddeb/olddeb-wifi-connect-ui
 chmod 0755 /usr/local/sbin/install-to-disk /usr/local/sbin/wifi-connect
 ln -sf /usr/local/sbin/install-to-disk /usr/local/bin/install-to-disk
 ln -sf /usr/local/sbin/wifi-connect /usr/local/bin/wifi-connect

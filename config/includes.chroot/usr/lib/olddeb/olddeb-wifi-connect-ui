@@ -1,0 +1,12 @@
+#!/bin/bash
+# Read SSID and password from stdin, then call wifi-connect.
+# The password never appears in the process list.
+set -euo pipefail
+
+export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+
+IFS= read -r ssid || exit 1
+pass=""
+IFS= read -r pass || true
+
+exec wifi-connect "$ssid" "$pass"
