@@ -32,8 +32,9 @@ problems with spaces in paths); the ISO lands in `out/` as
 [v12 release](https://github.com/qqqqr250/olddeb/releases/tag/v12); `v12.1` adds
 the desktop to the live ISOs, `v12.2` rebuilds the raw disk images and rootfs
 tarballs from the same desktop-enabled source, and `v12.3` makes Helium the
-default browser on amd64 and Firefox ESR the default on i386. The 12.4.8
-packages add the OldDeb Store, a GTK3 application installer with a curated
+default browser on amd64 and Firefox ESR the default on i386. The 12.4.9
+packages expand the OldDeb Store catalogue to 218 applications; 12.4.8
+added the OldDeb Store, a GTK3 application installer with a curated
 catalogue, full-archive search and an updates page; 12.4.7 added OldDeb
 Settings, a small GTK3 control center for language and keyboard, appearance,
 display, Wi-Fi, time zone and system information; 12.4.6
@@ -127,8 +128,9 @@ downloads it, with a pinned SHA-256, during installation.
 ## Store
 
 `olddeb-desktop` also installs **OldDeb Store** (`olddeb-store`), a small GTK3
-application installer in the launcher. It has a curated front page for popular
-Debian applications, categories, search across the configured package archive,
+application installer in the launcher. It has a curated front page of 218
+popular Debian applications across nine categories, search across the
+configured package archive,
 details with version and size, install and remove actions, and an Updates page
 with per-package upgrades and Upgrade All. Package lists can be refreshed from
 the toolbar.
