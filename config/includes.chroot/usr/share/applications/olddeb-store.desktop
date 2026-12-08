@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=App Store
+GenericName=Software Store
+Comment=Install and remove applications
+Exec=olddeb-store
+Icon=olddeb-store
+Terminal=false
+Categories=System;PackageManager;
+Keywords=store;apps;applications;software;install;remove;updates;packages;

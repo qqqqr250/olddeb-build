@@ -32,9 +32,11 @@ problems with spaces in paths); the ISO lands in `out/` as
 [v12 release](https://github.com/qqqqr250/olddeb/releases/tag/v12); `v12.1` adds
 the desktop to the live ISOs, `v12.2` rebuilds the raw disk images and rootfs
 tarballs from the same desktop-enabled source, and `v12.3` makes Helium the
-default browser on amd64 and Firefox ESR the default on i386. The 12.4.7
-packages add OldDeb Settings, a small GTK3 control center for language and
-keyboard, appearance, display, Wi-Fi, time zone and system information; 12.4.6
+default browser on amd64 and Firefox ESR the default on i386. The 12.4.8
+packages add the OldDeb Store, a GTK3 application installer with a curated
+catalogue, full-archive search and an updates page; 12.4.7 added OldDeb
+Settings, a small GTK3 control center for language and keyboard, appearance,
+display, Wi-Fi, time zone and system information; 12.4.6
 made the system fully multilingual with all Debian locales, Noto fonts and
 IBus; 12.4.5 completed PCManFM with removable media, network shares, archives,
 a PolicyKit agent and the XDG Places folders; 12.4.4 added GVFS so its Trash
@@ -121,6 +123,29 @@ Older installs enable the repository once with `olddeb-enable-repo --install`
 is unsigned and served over HTTPS from GitHub Pages; apt trusts it explicitly.
 The Helium tarball is not stored in the repository — the amd64 browser package
 downloads it, with a pinned SHA-256, during installation.
+
+## Store
+
+`olddeb-desktop` also installs **OldDeb Store** (`olddeb-store`), a small GTK3
+application installer in the launcher. It has a curated front page for popular
+Debian applications, categories, search across the configured package archive,
+details with version and size, install and remove actions, and an Updates page
+with per-package upgrades and Upgrade All. Package lists can be refreshed from
+the toolbar.
+
+Everything that changes the system goes through
+`/usr/lib/olddeb/olddeb-store-helper` with `pkexec`, so the desktop user gets
+the usual lxpolkit authentication dialog. The helper accepts only validated
+package names and refuses to remove OldDeb and other core system packages;
+installs and removals use `apt-get`, and the full upgrade uses `apt` so new
+dependencies are pulled in. Configuration files are kept and
+Debian's non-interactive frontend is used, which makes the store safe on a
+live session and on an installed old PC. The store itself needs no new
+dependencies beyond the desktop and PolicyKit packages.
+
+The store can be opened on a particular page or package from a terminal:
+`olddeb-store --updates`, `olddeb-store --search firefox` or
+`olddeb-store firefox-esr`.
 
 ## Firewall
 

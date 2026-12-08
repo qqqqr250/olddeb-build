@@ -11,6 +11,7 @@ Homepage: https://github.com/qqqqr250/olddeb
 Description: OldDeb desktop session (Openbox + deshell)
  The opt-in X session started by startx: Xorg, Openbox and the deshell panel,
  launcher, notifications and tray. Ships the system-wide deshell, the OldDeb
- Settings control center and application entries, PCManFM with its GVFS
- helpers, Noto fonts for all common scripts (including CJK and emoji), and
- IBus input methods.
+ Settings control center, the OldDeb Store for installing and removing
+ applications, and application entries, PCManFM with its GVFS helpers, Noto
+ fonts for all common scripts (including CJK and emoji), and IBus input
+ methods.

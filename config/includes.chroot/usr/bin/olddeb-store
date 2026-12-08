@@ -1,0 +1,4 @@
+#!/bin/sh
+# Launch the OldDeb Store.
+export PYTHONPATH="/usr/lib/olddeb${PYTHONPATH:+:$PYTHONPATH}"
+exec python3 -m olddeb_store "$@"

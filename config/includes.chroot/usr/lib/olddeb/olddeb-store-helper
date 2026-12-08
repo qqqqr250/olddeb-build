@@ -1,0 +1,125 @@
+#!/bin/bash
+# olddeb-store-helper - privileged package operations for the OldDeb Store.
+#
+# The GUI calls this through pkexec with one of:
+#   update
+#   install PACKAGE...
+#   remove PACKAGE...
+#   upgrade
+#   upgrade-one PACKAGE...
+#
+# It only accepts package names, never options, and keeps configuration files
+# on upgrades so an old PC is not left with an interactive prompt.
+set -euo pipefail
+
+export LC_ALL=C
+export LANG=C
+export DEBIAN_FRONTEND=noninteractive
+export APT_LISTCHANGES_FRONTEND=none
+export NEEDRESTART_SUSPEND=1
+
+APT_OPTS=(
+    -o Dpkg::Options::=--force-confdef
+    -o Dpkg::Options::=--force-confold
+    -o Dpkg::Use-Pty=0
+    -o APT::Color=0
+)
+
+usage() {
+    cat >&2 <<'EOF'
+Usage: olddeb-store-helper ACTION [PACKAGE...]
+Actions: update, install, remove, upgrade, upgrade-one
+EOF
+    exit 2
+}
+
+valid_package() {
+    local name=$1
+    [ ${#name} -le 200 ] || return 1
+    [[ $name =~ ^[a-z0-9][a-z0-9+.-]*(:[a-z0-9-]+)?$ ]]
+}
+
+check_packages() {
+    local package
+    [ $# -ge 1 ] || usage
+    for package in "$@"; do
+        valid_package "$package" || {
+            echo "Refusing unexpected package name: $package" >&2
+            exit 2
+        }
+    done
+}
+
+# Core OldDeb and system packages are managed with apt in a terminal, never
+# removed from the store. This mirrors olddeb_store.backend.PROTECTED.
+PROTECTED=(
+    apt apt-utils base-files bash dbus deshell dpkg libc6
+    olddeb-base olddeb-browser olddeb-desktop olddeb-repo
+    policykit-1 sudo systemd systemd-sysv xinit xserver-xorg
+    xserver-xorg-legacy
+)
+
+check_not_protected() {
+    local package
+    for package in "$@"; do
+        case "$package" in
+            linux-image-*|linux-headers-*|linux-modules-*)
+                echo "Refusing to remove system package: $package" >&2
+                exit 2
+                ;;
+        esac
+        for protected in "${PROTECTED[@]}"; do
+            if [ "$package" = "$protected" ]; then
+                echo "Refusing to remove system package: $package" >&2
+                exit 2
+            fi
+        done
+    done
+}
+
+[ "$(id -u)" -eq 0 ] || {
+    echo "olddeb-store-helper must run as root" >&2
+    exit 1
+}
+command -v apt-get >/dev/null 2>&1 || {
+    echo "apt-get is not installed" >&2
+    exit 1
+}
+
+action=${1:-}
+[ -n "$action" ] || usage
+shift
+
+case "$action" in
+    update)
+        [ $# -eq 0 ] || usage
+        echo "Refreshing package lists..."
+        exec apt-get "${APT_OPTS[@]}" update
+        ;;
+    install)
+        check_packages "$@"
+        echo "Installing $*..."
+        exec apt-get "${APT_OPTS[@]}" -y install "$@"
+        ;;
+    remove)
+        check_packages "$@"
+        check_not_protected "$@"
+        echo "Removing $*..."
+        exec apt-get "${APT_OPTS[@]}" -y remove "$@"
+        ;;
+    upgrade)
+        [ $# -eq 0 ] || usage
+        echo "Upgrading installed packages..."
+        # Use apt, not apt-get upgrade: apt pulls in new dependencies, which
+        # is what an OldDeb in-place update expects.
+        exec apt "${APT_OPTS[@]}" -y upgrade
+        ;;
+    upgrade-one)
+        check_packages "$@"
+        echo "Upgrading $*..."
+        exec apt-get "${APT_OPTS[@]}" -y install --only-upgrade "$@"
+        ;;
+    *)
+        usage
+        ;;
+esac

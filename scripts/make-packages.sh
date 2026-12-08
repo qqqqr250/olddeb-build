@@ -8,12 +8,16 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-VERSION="${1:-${VERSION:-12.4.7}}"
+VERSION="${1:-${VERSION:-12.4.8}}"
 OUT="${OUT:-$ROOT/repo}"
 INCLUDES="$ROOT/config/includes.chroot"
 PKG="$ROOT/packaging"
 STAGE="$(mktemp -d)"
 trap 'rm -rf "$STAGE"' EXIT
+
+# Never ship byte-code caches from local test runs.
+find "$INCLUDES/usr/lib/olddeb" -type d -name __pycache__ -prune \
+    -exec rm -rf {} + 2>/dev/null || true
 
 mkdir -p "$OUT"
 # The real fetch package from earlier builds is replaced by the transitional
@@ -60,6 +64,7 @@ build() {
              usr/lib/olddeb/install-helium etc/X11/xinit/xinitrc \
              usr/lib/olddeb/write-live-motd \
              usr/bin/olddeb-language usr/bin/olddeb-settings \
+             usr/bin/olddeb-store usr/lib/olddeb/olddeb-store-helper \
              usr/lib/olddeb/olddeb-wifi-scan \
              usr/lib/olddeb/olddeb-wifi-connect-ui \
              usr/local/sbin/install-to-disk usr/local/sbin/wifi-connect; do
@@ -128,12 +133,17 @@ add olddeb-desktop \
     usr/lib/deshell \
     usr/bin/olddeb-settings \
     usr/lib/olddeb/olddeb_settings \
+    usr/bin/olddeb-store \
+    usr/lib/olddeb/olddeb_store \
+    usr/lib/olddeb/olddeb-store-helper \
     usr/lib/olddeb/olddeb-wifi-scan \
     usr/lib/olddeb/olddeb-wifi-connect-ui \
     usr/share/applications/deshell.desktop \
     usr/share/applications/olddeb-terminal.desktop \
     usr/share/applications/olddeb-settings.desktop \
+    usr/share/applications/olddeb-store.desktop \
     usr/share/icons/hicolor/scalable/apps/olddeb-settings.svg \
+    usr/share/icons/hicolor/scalable/apps/olddeb-store.svg \
     usr/share/doc/deshell
 stage_common olddeb-desktop
 # /etc/X11/xinit/xinitrc belongs to xinit; ship ours aside and install it in
