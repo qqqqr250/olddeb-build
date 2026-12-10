@@ -32,7 +32,10 @@ problems with spaces in paths); the ISO lands in `out/` as
 [v12 release](https://github.com/qqqqr250/olddeb/releases/tag/v12); `v12.1` adds
 the desktop to the live ISOs, `v12.2` rebuilds the raw disk images and rootfs
 tarballs from the same desktop-enabled source, and `v12.3` makes Helium the
-default browser on amd64 and Firefox ESR the default on i386. The 12.4.9
+default browser on amd64 and Firefox ESR the default on i386. 12.5.0 adds a
+GTK3 graphical installer to the live desktop: a wizard for the disk, account,
+language, options, summary and progress, still backed by the same
+`install-to-disk` engine and with the text installer on the console. 12.4.9
 packages expand the OldDeb Store catalogue to 218 applications; 12.4.8
 added the OldDeb Store, a GTK3 application installer with a curated
 catalogue, full-archive search and an updates page; 12.4.7 added OldDeb

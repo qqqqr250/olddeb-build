@@ -127,17 +127,27 @@ upgrade runs out of space.
 
 ## Install to disk
 
+On the live desktop, open **Install OldDeb to disk** from the launcher (or run
+`olddeb-installer`). The graphical wizard asks for the target disk, computer
+name, user password, language and keyboard layout, then shows a summary before
+anything is written. It installs GRUB and shows the progress of each stage.
+The same options — automatic desktop login, SSH and LUKS encryption — are
+available in the wizard.
+
+On the console, run:
+
 ```sh
 sudo install-to-disk
 ```
 
-The installer asks for the target disk, hostname, user and password, language,
-keyboard layout, and installs GRUB. Everything on the target disk is erased. By default the
-installed system autologins `user` on tty1 and starts the desktop; say no to
-that question to keep the text console. `sudo` always asks for the password.
+The text installer asks the same questions in a terminal. Everything on the
+target disk is erased. By default the installed system autologins `user` on
+tty1 and starts the desktop; choose manual login to keep the text console.
+`sudo` always asks for the password.
 
-To encrypt the system, answer yes to the LUKS question. The installer creates a
-small unencrypted `/boot` partition and puts the rest of the system in a LUKS2
+To encrypt the system, enable encryption in the wizard (or answer yes to the
+LUKS question in the text installer). The installer creates a small
+unencrypted `/boot` partition and puts the rest of the system in a LUKS2
 container; GRUB loads the kernel from `/boot` and the initramfs asks for your
 encryption passphrase at every boot. The passphrase is separate from the user
 password. Encryption needs `cryptsetup` and `cryptsetup-initramfs`; the

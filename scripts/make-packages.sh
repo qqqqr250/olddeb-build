@@ -8,7 +8,7 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-VERSION="${1:-${VERSION:-12.4.9}}"
+VERSION="${1:-${VERSION:-12.5.0}}"
 OUT="${OUT:-$ROOT/repo}"
 INCLUDES="$ROOT/config/includes.chroot"
 PKG="$ROOT/packaging"
@@ -64,6 +64,8 @@ build() {
              usr/lib/olddeb/install-helium etc/X11/xinit/xinitrc \
              usr/lib/olddeb/write-live-motd \
              usr/bin/olddeb-language usr/bin/olddeb-settings \
+             usr/bin/olddeb-installer \
+             usr/lib/olddeb/live-installer-setup \
              usr/bin/olddeb-store usr/lib/olddeb/olddeb-store-helper \
              usr/lib/olddeb/olddeb-wifi-scan \
              usr/lib/olddeb/olddeb-wifi-connect-ui \
@@ -133,6 +135,9 @@ add olddeb-desktop \
     usr/lib/deshell \
     usr/bin/olddeb-settings \
     usr/lib/olddeb/olddeb_settings \
+    usr/bin/olddeb-installer \
+    usr/lib/olddeb/olddeb_installer \
+    usr/lib/olddeb/live-installer-setup \
     usr/bin/olddeb-store \
     usr/lib/olddeb/olddeb_store \
     usr/lib/olddeb/olddeb-store-helper \

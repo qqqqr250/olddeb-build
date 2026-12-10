@@ -1,0 +1,69 @@
+#!/bin/sh
+# Add or remove the live-only installer launcher and its PolicyKit rule.
+#
+# Usage: live-installer-setup [auto|enable|disable]
+#   auto    enable on live media, disable on an installed system (the default)
+#   enable  always write the launcher and rule (used by the live-build hook)
+#   disable always remove them
+#
+# The rule lets the live user authorize pkexec without a second password
+# prompt, whether the wizard runs from the desktop or from a console. It must
+# never be present on an installed system, where the fixed live account name
+# would otherwise weaken PolicyKit. On live media the same user already has
+# passwordless sudo, so this grants no extra authority; the rule exists so the
+# GTK installer (and the store) do not need an authentication agent.
+set -e
+
+mode="${1:-auto}"
+if [ "$mode" = auto ]; then
+    if [ -d /run/live ]; then
+        mode=enable
+    else
+        mode=disable
+    fi
+fi
+
+case "$mode" in
+    enable)
+        cat > /usr/share/applications/olddeb-install.desktop <<'EOF'
+[Desktop Entry]
+Type=Application
+Name=Install OldDeb to disk
+GenericName=System installer
+Comment=Erase a disk and install OldDeb on it
+Exec=olddeb-installer
+Icon=drive-harddisk
+Terminal=false
+Categories=System;
+Keywords=install;setup;disk;
+EOF
+        chmod 0644 /usr/share/applications/olddeb-install.desktop
+
+        install -d /etc/polkit-1/rules.d
+        cat > /etc/polkit-1/rules.d/50-olddeb-live-installer.rules <<'EOF'
+polkit.addRule(function(action, subject) {
+    if (action.id !== "org.freedesktop.policykit.exec")
+        return;
+    if (subject.user !== "user")
+        return;
+    return polkit.Result.YES;
+});
+EOF
+        chmod 0644 /etc/polkit-1/rules.d/50-olddeb-live-installer.rules
+        ;;
+    disable)
+        rm -f /usr/share/applications/olddeb-install.desktop
+        rm -f /etc/polkit-1/rules.d/50-olddeb-live-installer.rules
+        ;;
+    *)
+        echo "Usage: live-installer-setup [auto|enable|disable]" >&2
+        exit 2
+        ;;
+esac
+
+if command -v update-desktop-database >/dev/null 2>&1; then
+    update-desktop-database /usr/share/applications >/dev/null 2>&1 || true
+fi
+if [ -d /run/systemd/system ]; then
+    systemctl try-restart polkit >/dev/null 2>&1 || true
+fi

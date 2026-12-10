@@ -41,6 +41,8 @@ tar -C "$CHROOT" --xattrs --acls --numeric-owner \
     --exclude=./tmp/* --exclude=./var/tmp/* --exclude=./mnt/* --exclude=./media/* \
     --exclude=./etc/ssh/ssh_host_* \
     --exclude=./usr/share/applications/olddeb-install.desktop \
+    --exclude=./etc/polkit-1/rules.d/50-olddeb-live-installer.rules \
+    --exclude=./etc/sudoers.d/olddeb-live \
     -cf "$TMP" .
 
 # Compress from a regular file so zstd can use all cores.
@@ -50,4 +52,5 @@ rm -f "$TMP"
 trap - EXIT
 
 sha256sum "$OUT" > "$OUT.sha256"
+chmod 0644 "$OUT" "$OUT.sha256"
 ls -lh "$OUT"

@@ -100,8 +100,10 @@ ExecStart=
 ExecStart=-/sbin/agetty --autologin user --noclear %I $TERM
 EOF
 
-# The installer launcher entry is for live media only.
+# The installer launcher entry and its live-only PolicyKit rule are for live
+# media only.
 rm -f "$MNT/usr/share/applications/olddeb-install.desktop"
+rm -f "$MNT/etc/polkit-1/rules.d/50-olddeb-live-installer.rules"
 
 # The chroot is branded for the live session; the disk image boots installed.
 case "$ARCH" in

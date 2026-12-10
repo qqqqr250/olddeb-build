@@ -1,23 +1,7 @@
 #!/bin/sh
 set -e
 
-# The installer launcher entry belongs to live media only. Installed systems
-# remove it in olddeb-desktop's postinst; this hook runs after the packages are
-# installed so it is present in the live squashfs.
-cat > /usr/share/applications/olddeb-install.desktop <<'EOF'
-[Desktop Entry]
-Type=Application
-Name=Install OldDeb to disk
-GenericName=System installer
-Comment=Erase a disk and install OldDeb on it
-Exec=xterm -T "Install OldDeb" -e sudo install-to-disk
-Icon=drive-harddisk
-Terminal=false
-Categories=System;
-Keywords=install;setup;disk;
-EOF
-chmod 0644 /usr/share/applications/olddeb-install.desktop
-
-if command -v update-desktop-database >/dev/null 2>&1; then
-    update-desktop-database /usr/share/applications >/dev/null 2>&1 || true
-fi
+# The installer launcher and its live-only PolicyKit rule belong to live media.
+# The helper is shared with olddeb-desktop's postinst so a live apt upgrade
+# creates them too, while an installed system removes any leftovers.
+/usr/lib/olddeb/live-installer-setup enable

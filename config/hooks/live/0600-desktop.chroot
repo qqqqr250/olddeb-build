@@ -8,8 +8,7 @@ chmod 0755 /usr/bin/deshell /etc/X11/xinit/xinitrc
 
 chmod 0644 \
     /usr/share/applications/deshell.desktop \
-    /usr/share/applications/olddeb-terminal.desktop \
-    /usr/share/applications/olddeb-install.desktop
+    /usr/share/applications/olddeb-terminal.desktop
 
 if command -v update-desktop-database >/dev/null 2>&1; then
     update-desktop-database /usr/share/applications >/dev/null 2>&1 || true
